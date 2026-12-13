@@ -29,7 +29,7 @@ android {
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = 24
         multiDexEnabled = true
-        targetSdk = flutter.targetSdkVersion
+        targetSdk = maxOf(36, flutter.targetSdkVersion)
         versionCode = flutter.versionCode
         versionName = flutter.versionName
         val localProperties = Properties()
@@ -42,13 +42,32 @@ android {
                 ?: localProperties.getProperty("MAPS_API_KEY", "")
     }
 
-    buildTypes {
-        release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+    signingConfigs {
+        create("upload") {
+            storeFile = System.getenv("BIKO_STORE_FILE")?.let { file(it) }
+            storePassword = System.getenv("BIKO_STORE_PASSWORD")
+            keyAlias = System.getenv("BIKO_KEY_ALIAS")
+            keyPassword = System.getenv("BIKO_KEY_PASSWORD")
         }
     }
+
+    buildTypes {
+        release {
+            signingConfig = signingConfigs.getByName("upload")
+        }
+    }
+}
+
+tasks.register("requireUploadCredentials") {
+    doLast {
+        listOf("STORE_FILE", "STORE_PASSWORD", "KEY_ALIAS", "KEY_PASSWORD").forEach {
+            require(!System.getenv("BIKO_$it").isNullOrBlank()) { "Missing BIKO_$it for release signing" }
+        }
+    }
+}
+
+tasks.matching { it.name == "preReleaseBuild" }.configureEach {
+    dependsOn("requireUploadCredentials")
 }
 
 dependencies {

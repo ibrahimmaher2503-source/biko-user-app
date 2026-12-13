@@ -1,0 +1,88 @@
+name: Candidate build
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        type: choice
+        options: [staging, production]
+        required: true
+      platform:
+        type: choice
+        options: [android, ios]
+        required: true
+permissions:
+  contents: read
+jobs:
+  candidate:
+    if: github.ref == 'refs/heads/main'
+    environment: ${{ inputs.target }}
+    runs-on: ${{ inputs.platform == 'ios' && 'macos-26' || 'ubuntu-latest' }}
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - run: python tools/architecture.py
+        working-directory: .
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.41.9'
+          channel: stable
+      - name: Resolve locked packages using read-only access
+        env:
+          SHARED_KEY: ${{ secrets.BIKO_SHARED_KEY }}
+        run: |
+          set -eu
+          tmp=$(mktemp -d)
+          trap 'rm -f "$tmp/key" "$tmp/hosts"' EXIT
+          umask 077
+          printf '%s\n' "$SHARED_KEY" > "$tmp/key"
+          unset SHARED_KEY
+          echo 'github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl' > "$tmp/hosts"
+          export GIT_SSH_COMMAND="ssh -i $tmp/key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$tmp/hosts"
+          export GIT_CONFIG_COUNT=1
+          export GIT_CONFIG_KEY_0=url.git@github.com:ibrahimmaher2503-source/biko-shared.git.insteadOf
+          export GIT_CONFIG_VALUE_0=https://github.com/ibrahimmaher2503-source/biko-shared.git
+          flutter pub get --enforce-lockfile
+      - run: flutter analyze --no-pub
+      - run: flutter test --no-pub
+      - name: Check mobile configuration
+        env:
+          CONFIG: ${{ inputs.platform == 'android' && secrets.ANDROID_CONFIG_JSON || secrets.IOS_CONFIG_JSON }}
+          TARGET: ${{ inputs.target }}
+          PLATFORM: ${{ inputs.platform }}
+          EXPECTED_HOST: ${{ vars.BIKO_SUPABASE_HOST }}
+        run: python3 tools/candidate.py
+      - name: Build signed Android bundle
+        if: inputs.platform == 'android'
+        env:
+          UPLOAD_JKS: ${{ secrets.UPLOAD_JKS_BASE64 }}
+          BIKO_STORE_PASSWORD: ${{ secrets.BIKO_STORE_PASSWORD }}
+          BIKO_KEY_PASSWORD: ${{ secrets.BIKO_KEY_PASSWORD }}
+          BIKO_KEY_ALIAS: ${{ secrets.BIKO_KEY_ALIAS }}
+          ORG_GRADLE_PROJECT_MAPS_API_KEY: ${{ secrets.ANDROID_MAPS_KEY }}
+        run: |
+          set -euo pipefail
+          umask 077
+          export BIKO_STORE_FILE="$RUNNER_TEMP/upload.jks"
+          trap 'rm -f "$BIKO_STORE_FILE"' EXIT
+          test -n "$ORG_GRADLE_PROJECT_MAPS_API_KEY"
+          printf '%s' "$UPLOAD_JKS" | base64 -d > "$BIKO_STORE_FILE"
+          flutter build appbundle --release --no-pub --build-number="$GITHUB_RUN_NUMBER" --dart-define-from-file="$RUNNER_TEMP/mobile.json"
+          jarsigner -verify build/app/outputs/bundle/release/*.aab
+      - name: Compile unsigned iOS release for signing validation
+        if: inputs.platform == 'ios'
+        env:
+          MAPS_KEY: ${{ secrets.IOS_MAPS_KEY }}
+        run: |
+          set -euo pipefail
+          test -n "$MAPS_KEY"
+          printf 'MAPS_API_KEY=%s\n' "$MAPS_KEY" > ios/Flutter/Maps.xcconfig
+          flutter build ios --no-codesign --release --no-pub --build-number="$GITHUB_RUN_NUMBER" --dart-define-from-file="$RUNNER_TEMP/mobile.json"
+      - uses: actions/upload-artifact@v4
+        if: inputs.platform == 'android' && github.event.repository.private
+        with:
+          name: android-${{ inputs.target }}-${{ github.run_number }}
+          path: build/app/outputs/bundle/release/*.aab
+          if-no-files-found: error
+          retention-days: 3
