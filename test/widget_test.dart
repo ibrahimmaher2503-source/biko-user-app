@@ -9,6 +9,7 @@ import 'package:user_app/app/user_app.dart';
 import 'package:user_app/app/user_shell.dart';
 import 'package:user_app/app/user_theme.dart';
 import 'package:user_app/features/orders/order_status_page.dart';
+import 'package:user_app/features/orders/order_tracking.dart';
 import 'package:user_app/features/orders/widgets/offer_widgets.dart';
 import 'package:user_app/features/orders/order_providers.dart';
 import 'package:user_app/features/orders/order_service.dart';
@@ -71,7 +72,12 @@ DriverOffer testOffer(String id, String name, double price) => DriverOffer(
 );
 
 Widget testApp(Widget child, {dynamic overrides = const []}) => ProviderScope(
-  overrides: [...overrides],
+  overrides: [
+    orderTrackingServiceProvider.overrideWith(
+      (_) => OrderTrackingService(testClient()),
+    ),
+    ...overrides,
+  ],
   child: MaterialApp(
     theme: buildUserTheme(),
     builder: (context, child) =>
@@ -122,7 +128,8 @@ class FakeOrderService extends OrderService {
   Future<List<DriverOffer>> loadOffers(String orderId) async => const [];
 
   @override
-  Future<List<CustomerOrder>> loadHistory() async => history;
+  Future<OrderHistoryPage> loadHistoryPage({OrderHistoryCursor? after}) async =>
+      OrderHistoryPage(orders: history, nextCursor: null);
 }
 
 class FakeMapGateway extends MapGateway {
