@@ -1,7 +1,7 @@
 name: Flutter CI
 on:
   push:
-    branches: [main, ci/app-core-v1]
+    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
@@ -9,7 +9,7 @@ jobs:
   verify:
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/ci/app-core-v1'
+    if: github.ref == 'refs/heads/main'
     steps:
       - uses: actions/checkout@v4
         with:
