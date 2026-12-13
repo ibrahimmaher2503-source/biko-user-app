@@ -68,6 +68,11 @@ void main() {
       );
       await tester.pumpAndSettle();
 
+      final ctx = tester.element(find.byType(Scaffold).first);
+      for (final image in tester.widgetList<Image>(find.byType(Image))) {
+        await tester.runAsync(() => precacheImage(image.image, ctx));
+      }
+      await tester.pumpAndSettle();
       await expectLater(
         find.byType(Scaffold).first,
         matchesGoldenFile('renders/${page.replaceAll("/", "-")}.png'),

@@ -213,7 +213,7 @@ void main() {
     expect(find.textContaining('أضف إعدادات Supabase'), findsOneWidget);
   });
 
-  testWidgets('Home exposes Ride, Delivery, history, and empty recent state', (
+  testWidgets('Home shows enabled services and skips empty recent orders', (
     tester,
   ) async {
     await tester.pumpWidget(
@@ -235,8 +235,15 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('ride-service')), findsOneWidget);
     expect(find.byKey(const Key('delivery-service')), findsOneWidget);
-    expect(find.text('كل الطلبات'), findsOneWidget);
-    expect(find.textContaining('لا توجد طلبات سابقة'), findsOneWidget);
+    expect(find.text('آخر طلب'), findsNothing);
+    expect(find.text('اطلب توصيل'), findsOneWidget);
+    await tester.ensureVisible(find.text('اطلب توصيل'));
+    await tester.drag(find.byType(PageView), const Offset(670, 0));
+    await tester.pumpAndSettle();
+    expect(find.text('شوف الخطوات'), findsOneWidget);
+    await tester.tap(find.text('شوف الخطوات'));
+    await tester.pumpAndSettle();
+    expect(find.text('ابدأ الطلب'), findsOneWidget);
   });
 
   for (final state in <(OrderStatus, String)>[
