@@ -201,6 +201,11 @@ void main() {
     testWidgets('$detail failure preserves the authoritative active state', (
       tester,
     ) async {
+      // Keep all lazy order detail rows mounted for the assertions below.
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(800, 2000);
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
       final service = _DeferredRefreshService(failingDetail: detail);
       await tester.pumpWidget(
         testApp(

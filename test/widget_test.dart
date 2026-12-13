@@ -369,6 +369,11 @@ void main() {
   testWidgets(
     'assigned order renders public Driver summary and no bidding CTA',
     (tester) async {
+      // Keep all lazy order detail rows mounted for the assertions below.
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(800, 2000);
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
       final service = FakeOrderService()
         ..assignedDriver = const DriverSummary(
           driverPublicId: 'driver-1',
@@ -395,6 +400,11 @@ void main() {
   testWidgets('active Delivery shows one final code and Ride shows none', (
     tester,
   ) async {
+    // Keep all lazy order detail rows mounted for the assertions below.
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(800, 2000);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
     final service = FakeOrderService()
       ..assignedDriver = const DriverSummary(
         driverPublicId: 'driver-1',
