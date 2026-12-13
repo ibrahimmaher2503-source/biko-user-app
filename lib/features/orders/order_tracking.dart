@@ -337,6 +337,10 @@ class _AssignedDriverTrackingCardState extends State<AssignedDriverTrackingCard>
         ),
         const SizedBox(height: BikoSpace.sm),
         _TrackingMessage(_etaLabel(widget.order, tracking)),
+        Text(
+          'آخر تحديث للموقع ${TimeOfDay.fromDateTime(tracking.locationUpdatedAt.toLocal()).format(context)}',
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
       ],
     );
   }

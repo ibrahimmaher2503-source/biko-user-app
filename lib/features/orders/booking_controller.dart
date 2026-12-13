@@ -86,14 +86,16 @@ class BookingController extends ChangeNotifier {
     service: serviceType,
     pickup: _pickup!,
     destination: _destination!,
-    proposedPrice: double.parse(_price.text.trim()),
+    proposedPrice: double.parse(normalizeOrderNumber(_price.text)),
     routeQuote: _quote,
     delivery: serviceType == ServiceType.delivery
         ? DeliveryDetails(
             recipientName: _recipientName.text.trim(),
             recipientPhone: _recipientPhone.text.trim(),
-            parcelWeightKg: double.parse(_weight.text.trim()),
-            declaredValue: double.parse(_declaredValue.text.trim()),
+            parcelWeightKg: double.parse(normalizeOrderNumber(_weight.text)),
+            declaredValue: double.parse(
+              normalizeOrderNumber(_declaredValue.text),
+            ),
           )
         : null,
   );

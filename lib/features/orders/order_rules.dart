@@ -39,8 +39,17 @@ String newCreationIntentId({Random? random}) {
 String? requiredText(String? value, String message) =>
     (value ?? '').trim().isEmpty ? message : null;
 
+// Accept decimal digits from Arabic and Persian mobile keyboards.
+String normalizeOrderNumber(String? value) => (value ?? '')
+    .trim()
+    .replaceAll('٫', '.')
+    .replaceAllMapped(RegExp('[٠-٩۰-۹]'), (match) {
+      final unit = match[0]!.codeUnitAt(0);
+      return (unit - (unit >= 0x06f0 ? 0x06f0 : 0x0660)).toString();
+    });
+
 String? positivePrice(String? value) {
-  final amount = double.tryParse((value ?? '').trim());
+  final amount = double.tryParse(normalizeOrderNumber(value));
   return amount == null || !amount.isFinite || amount <= 0
       ? 'أدخل سعرًا صحيحًا أكبر من صفر.'
       : null;
@@ -49,7 +58,7 @@ String? positivePrice(String? value) {
 String? proposedPriceForQuote(String? value, RouteQuote? quote) {
   final base = positivePrice(value);
   if (base != null) return base;
-  final price = double.parse(value!.trim());
+  final price = double.parse(normalizeOrderNumber(value));
   final minimum = quote?.minimumCustomerPrice;
   return minimum != null && price < minimum
       ? 'الحد الأدنى ${formatAmount(minimum)} ج.م.'
@@ -57,14 +66,14 @@ String? proposedPriceForQuote(String? value, RouteQuote? quote) {
 }
 
 String? parcelWeight(String? value) {
-  final amount = double.tryParse((value ?? '').trim());
+  final amount = double.tryParse(normalizeOrderNumber(value));
   return amount == null || !amount.isFinite || amount <= 0 || amount > 8
       ? 'الوزن يجب أن يكون أكبر من صفر وحتى 8 كجم.'
       : null;
 }
 
 String? declaredValue(String? value) {
-  final amount = double.tryParse((value ?? '').trim());
+  final amount = double.tryParse(normalizeOrderNumber(value));
   return amount == null || !amount.isFinite || amount < 0 || amount > 3000
       ? 'القيمة المعلنة من 0 حتى 3000 ج.م.'
       : null;

@@ -91,224 +91,242 @@ class _CreateOrderPageState extends ConsumerState<CreateOrderPage> {
       body: SafeArea(
         child: Form(
           key: _formKey,
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(
-              BikoSpace.md,
-              BikoSpace.sm,
-              BikoSpace.md,
-              BikoSpace.xl,
-            ),
+          child: Column(
             children: [
-              Row(
-                children: [
-                  ServiceTypeBadge(code: widget.service.databaseValue),
-                  const Spacer(),
-                  Text(
-                    'المسار والسعر',
-                    style: Theme.of(context).textTheme.bodySmall,
+              Expanded(
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(
+                    BikoSpace.md,
+                    BikoSpace.sm,
+                    BikoSpace.md,
+                    BikoSpace.xl,
                   ),
-                ],
-              ),
-              const SizedBox(height: BikoSpace.md),
-              Text(
-                delivery ? 'أرسل طردك بسهولة' : 'إلى أين تريد الذهاب؟',
-                style: Theme.of(context).textTheme.headlineMedium,
-              ),
-              const SizedBox(height: BikoSpace.xs),
-              Text(
-                delivery
-                    ? 'طرد واحد، بيانات واضحة، وسعر نقدي قبل الإرسال.'
-                    : 'رحلة لشخص واحد. راجع السعر قبل عرضه على السائقين.',
-              ),
-              const SizedBox(height: BikoSpace.lg),
-              Text('المسار', style: Theme.of(context).textTheme.titleMedium),
-              const SizedBox(height: BikoSpace.sm),
-              LocationField(
-                fieldKey: const Key('pickup-location'),
-                label: 'نقطة الاستلام',
-                address: controller._pickup?.displayAddress,
-                enabled: !controller._busy,
-                onTap: () => _selectLocation(true),
-              ),
-              const SizedBox(height: BikoSpace.gap),
-              LocationField(
-                fieldKey: const Key('destination-location'),
-                label: 'الوجهة',
-                address: controller._destination?.displayAddress,
-                enabled: !controller._busy,
-                onTap: () => _selectLocation(false),
-              ),
-              if (controller._quoteLoading) ...[
-                const SizedBox(height: BikoSpace.md),
-                const InlineLoading(
-                  label: 'جاري حساب المسار والسعر...',
-                  icon: Icons.route_rounded,
-                ),
-              ],
-              if (controller._quoteError != null) ...[
-                const SizedBox(height: BikoSpace.md),
-                UserInlineMessage(
-                  message: controller._quoteError!,
-                  icon: Icons.error_outline,
-                ),
-                Align(
-                  alignment: AlignmentDirectional.centerStart,
-                  child: TextButton.icon(
-                    onPressed: controller._quoteLoading
-                        ? null
-                        : controller._refreshQuote,
-                    icon: const Icon(Icons.refresh_rounded),
-                    label: const Text('إعادة حساب المسار'),
-                  ),
-                ),
-              ],
-              if (controller._quote case final quote?) ...[
-                const SizedBox(height: BikoSpace.md),
-                RoutePreviewMap(quote: quote),
-                const SizedBox(height: BikoSpace.gap),
-                _PricingSummary(quote: quote),
-                const SizedBox(height: BikoSpace.gap),
-                _ProposedPriceEditor(
-                  controller: controller._price,
-                  enabled: !controller._busy,
-                  quote: quote,
-                  onFieldSubmitted: (_) => _submit(),
-                ),
-              ],
-              if (delivery) ...[
-                const SizedBox(height: BikoSpace.section),
-                Card(
-                  color: UserColors.surface,
-                  child: Padding(
-                    padding: const EdgeInsets.all(BikoSpace.md),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
                       children: [
+                        ServiceTypeBadge(code: widget.service.databaseValue),
+                        const Spacer(),
                         Text(
-                          'المستلم والطرد',
-                          style: Theme.of(context).textTheme.titleMedium,
-                        ),
-                        const SizedBox(height: BikoSpace.sm),
-                        Text(
-                          'طرد واحد، حتى 8 كجم وقيمة معلنة حتى 3000 ج.م.',
-                          style: Theme.of(context).textTheme.bodyMedium,
-                        ),
-                        const SizedBox(height: BikoSpace.md),
-                        TextFormField(
-                          key: const Key('recipient-name'),
-                          controller: controller._recipientName,
-                          enabled: !controller._busy,
-                          textInputAction: TextInputAction.next,
-                          decoration: const InputDecoration(
-                            labelText: 'اسم المستلم',
-                          ),
-                          validator: (value) =>
-                              requiredText(value, 'اسم المستلم مطلوب.'),
-                        ),
-                        const SizedBox(height: BikoSpace.gap),
-                        TextFormField(
-                          key: const Key('recipient-phone'),
-                          controller: controller._recipientPhone,
-                          enabled: !controller._busy,
-                          keyboardType: TextInputType.phone,
-                          textDirection: TextDirection.ltr,
-                          textInputAction: TextInputAction.next,
-                          decoration: const InputDecoration(
-                            labelText: 'هاتف المستلم',
-                          ),
-                          validator: (value) =>
-                              requiredText(value, 'هاتف المستلم مطلوب.'),
-                        ),
-                        const SizedBox(height: BikoSpace.gap),
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Expanded(
-                              child: TextFormField(
-                                key: const Key('parcel-weight'),
-                                controller: controller._weight,
-                                enabled: !controller._busy,
-                                keyboardType:
-                                    const TextInputType.numberWithOptions(
-                                      decimal: true,
-                                    ),
-                                textDirection: TextDirection.ltr,
-                                decoration: const InputDecoration(
-                                  labelText: 'الوزن (كجم)',
-                                ),
-                                validator: parcelWeight,
-                              ),
-                            ),
-                            const SizedBox(width: BikoSpace.gap),
-                            Expanded(
-                              child: TextFormField(
-                                key: const Key('declared-value'),
-                                controller: controller._declaredValue,
-                                enabled: !controller._busy,
-                                keyboardType:
-                                    const TextInputType.numberWithOptions(
-                                      decimal: true,
-                                    ),
-                                textDirection: TextDirection.ltr,
-                                decoration: const InputDecoration(
-                                  labelText: 'القيمة (ج.م)',
-                                ),
-                                validator: declaredValue,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: BikoSpace.gap),
-                        const Text(
-                          'لا نقبل الأسلحة أو المواد الخطرة أو الحيوانات أو الأدوية المبردة.',
-                          style: TextStyle(
-                            color: UserColors.muted,
-                            fontSize: 13,
-                          ),
+                          'المسار والسعر',
+                          style: Theme.of(context).textTheme.bodySmall,
                         ),
                       ],
                     ),
-                  ),
+                    const SizedBox(height: BikoSpace.md),
+                    Text(
+                      delivery ? 'أرسل طردك بسهولة' : 'إلى أين تريد الذهاب؟',
+                      style: Theme.of(context).textTheme.headlineMedium,
+                    ),
+                    const SizedBox(height: BikoSpace.xs),
+                    Text(
+                      delivery
+                          ? 'طرد واحد، بيانات واضحة، وسعر نقدي قبل الإرسال.'
+                          : 'رحلة لشخص واحد. راجع السعر قبل عرضه على السائقين.',
+                    ),
+                    const SizedBox(height: BikoSpace.lg),
+                    Text(
+                      'المسار',
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    const SizedBox(height: BikoSpace.sm),
+                    LocationField(
+                      fieldKey: const Key('pickup-location'),
+                      label: 'نقطة الاستلام',
+                      address: controller._pickup?.displayAddress,
+                      enabled: !controller._busy,
+                      onTap: () => _selectLocation(true),
+                    ),
+                    const SizedBox(height: BikoSpace.gap),
+                    LocationField(
+                      fieldKey: const Key('destination-location'),
+                      label: 'الوجهة',
+                      address: controller._destination?.displayAddress,
+                      enabled: !controller._busy,
+                      onTap: () => _selectLocation(false),
+                    ),
+                    if (controller._quoteLoading) ...[
+                      const SizedBox(height: BikoSpace.md),
+                      const InlineLoading(
+                        label: 'جاري حساب المسار والسعر...',
+                        icon: Icons.route_rounded,
+                      ),
+                    ],
+                    if (controller._quoteError != null) ...[
+                      const SizedBox(height: BikoSpace.md),
+                      UserInlineMessage(
+                        message: controller._quoteError!,
+                        icon: Icons.error_outline,
+                      ),
+                      Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: TextButton.icon(
+                          onPressed: controller._quoteLoading
+                              ? null
+                              : controller._refreshQuote,
+                          icon: const Icon(Icons.refresh_rounded),
+                          label: const Text('إعادة حساب المسار'),
+                        ),
+                      ),
+                    ],
+                    if (delivery) ...[
+                      const SizedBox(height: BikoSpace.section),
+                      Card(
+                        color: UserColors.surface,
+                        child: Padding(
+                          padding: const EdgeInsets.all(BikoSpace.md),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Text(
+                                'المستلم والطرد',
+                                style: Theme.of(context).textTheme.titleMedium,
+                              ),
+                              const SizedBox(height: BikoSpace.sm),
+                              Text(
+                                'طرد واحد، حتى 8 كجم وقيمة معلنة حتى 3000 ج.م.',
+                                style: Theme.of(context).textTheme.bodyMedium,
+                              ),
+                              const SizedBox(height: BikoSpace.md),
+                              TextFormField(
+                                key: const Key('recipient-name'),
+                                controller: controller._recipientName,
+                                enabled: !controller._busy,
+                                textInputAction: TextInputAction.next,
+                                decoration: const InputDecoration(
+                                  labelText: 'اسم المستلم',
+                                ),
+                                validator: (value) =>
+                                    requiredText(value, 'اسم المستلم مطلوب.'),
+                              ),
+                              const SizedBox(height: BikoSpace.gap),
+                              TextFormField(
+                                key: const Key('recipient-phone'),
+                                controller: controller._recipientPhone,
+                                enabled: !controller._busy,
+                                keyboardType: TextInputType.phone,
+                                textDirection: TextDirection.ltr,
+                                textInputAction: TextInputAction.next,
+                                decoration: const InputDecoration(
+                                  labelText: 'هاتف المستلم',
+                                ),
+                                validator: (value) =>
+                                    requiredText(value, 'هاتف المستلم مطلوب.'),
+                              ),
+                              const SizedBox(height: BikoSpace.gap),
+                              Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Expanded(
+                                    child: TextFormField(
+                                      key: const Key('parcel-weight'),
+                                      controller: controller._weight,
+                                      enabled: !controller._busy,
+                                      keyboardType:
+                                          const TextInputType.numberWithOptions(
+                                            decimal: true,
+                                          ),
+                                      textDirection: TextDirection.ltr,
+                                      decoration: const InputDecoration(
+                                        labelText: 'الوزن (كجم)',
+                                      ),
+                                      validator: parcelWeight,
+                                    ),
+                                  ),
+                                  const SizedBox(width: BikoSpace.gap),
+                                  Expanded(
+                                    child: TextFormField(
+                                      key: const Key('declared-value'),
+                                      controller: controller._declaredValue,
+                                      enabled: !controller._busy,
+                                      keyboardType:
+                                          const TextInputType.numberWithOptions(
+                                            decimal: true,
+                                          ),
+                                      textDirection: TextDirection.ltr,
+                                      decoration: const InputDecoration(
+                                        labelText: 'القيمة (ج.م)',
+                                      ),
+                                      validator: declaredValue,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: BikoSpace.gap),
+                              const Text(
+                                'لا نقبل الأسلحة أو المواد الخطرة أو الحيوانات أو الأدوية المبردة.',
+                                style: TextStyle(
+                                  color: UserColors.muted,
+                                  fontSize: 13,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                    if (controller._quote case final quote?) ...[
+                      const SizedBox(height: BikoSpace.md),
+                      RoutePreviewMap(quote: quote),
+                      const SizedBox(height: BikoSpace.gap),
+                      _PricingSummary(quote: quote),
+                      const SizedBox(height: BikoSpace.gap),
+                      _ProposedPriceEditor(
+                        controller: controller._price,
+                        enabled: !controller._busy,
+                        quote: quote,
+                        onFieldSubmitted: (_) => _submit(),
+                      ),
+                    ],
+                    if (controller._quote == null) ...[
+                      const SizedBox(height: BikoSpace.section),
+                      _ProposedPriceEditor(
+                        controller: controller._price,
+                        enabled: !controller._busy,
+                        quote: null,
+                        onFieldSubmitted: (_) => _submit(),
+                      ),
+                    ],
+                    if (controller._error != null) ...[
+                      const SizedBox(height: BikoSpace.sm),
+                      UserInlineMessage(
+                        message: controller._error!,
+                        icon: Icons.error_outline_rounded,
+                      ),
+                    ],
+                    if (controller._reconciler.phase != RecoveryPhase.idle) ...[
+                      const SizedBox(height: BikoSpace.sm),
+                      ConnectionStateView(
+                        phase: controller._reconciler.phase,
+                        onRetry:
+                            controller._reconciler.phase ==
+                                RecoveryPhase.unavailable
+                            ? controller._retryRecovery
+                            : null,
+                      ),
+                    ],
+                    const SizedBox(height: BikoSpace.lg),
+                  ],
                 ),
-              ],
-              if (controller._quote == null) ...[
-                const SizedBox(height: BikoSpace.section),
-                _ProposedPriceEditor(
-                  controller: controller._price,
-                  enabled: !controller._busy,
-                  quote: null,
-                  onFieldSubmitted: (_) => _submit(),
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: BikoSpace.md,
+                  vertical: BikoSpace.sm,
                 ),
-              ],
-              if (controller._error != null) ...[
-                const SizedBox(height: BikoSpace.sm),
-                UserInlineMessage(
-                  message: controller._error!,
-                  icon: Icons.error_outline_rounded,
+                child: PrimaryButton(
+                  key: const Key('create-order'),
+                  onPressed:
+                      controller._busy ||
+                          controller._quoteLoading ||
+                          controller._quote == null
+                      ? null
+                      : _submit,
+                  icon: Icons.search_rounded,
+                  label: controller._busy
+                      ? 'جاري التحقق...'
+                      : 'عرض على السائقين',
+                  isLoading: controller._busy,
                 ),
-              ],
-              if (controller._reconciler.phase != RecoveryPhase.idle) ...[
-                const SizedBox(height: BikoSpace.sm),
-                ConnectionStateView(
-                  phase: controller._reconciler.phase,
-                  onRetry:
-                      controller._reconciler.phase == RecoveryPhase.unavailable
-                      ? controller._retryRecovery
-                      : null,
-                ),
-              ],
-              const SizedBox(height: BikoSpace.lg),
-              PrimaryButton(
-                key: const Key('create-order'),
-                onPressed:
-                    controller._busy ||
-                        controller._quoteLoading ||
-                        controller._quote == null
-                    ? null
-                    : _submit,
-                icon: Icons.search_rounded,
-                label: controller._busy ? 'جاري التحقق...' : 'عرض على السائقين',
-                isLoading: controller._busy,
               ),
             ],
           ),
@@ -341,7 +359,9 @@ class _ProposedPriceEditor extends StatelessWidget {
         children: [
           Text('سعرك المقترح', style: Theme.of(context).textTheme.titleMedium),
           const SizedBox(height: BikoSpace.xs),
-          const Text('هذا هو السعر الذي يراه السائقون.'),
+          const Text(
+            'هذا هو السعر الذي يراه السائقون. الدفع نقدًا بالسعر المتفق عليه.',
+          ),
           const SizedBox(height: BikoSpace.sm),
           PriceInput(
             fieldKey: const Key('proposed-price'),

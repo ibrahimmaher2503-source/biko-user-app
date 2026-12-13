@@ -43,7 +43,7 @@ dependencies:
     git:
       url: https://github.com/ibrahimmaher2503-source/biko-shared.git
       path: packages/app_core
-      ref: v1.1.0
+      ref: v1.2.0
 
 dev_dependencies:
   flutter_test:

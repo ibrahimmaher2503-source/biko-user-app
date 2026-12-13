@@ -4,6 +4,19 @@ import 'package:user_app/features/orders/order_rules.dart';
 import 'package:user_app/features/maps/polyline_decoder.dart';
 
 void main() {
+  test(
+    'delivery limits accept local digits without allowing grouped or non-finite amounts',
+    () {
+      expect(parcelWeight('٨'), isNull);
+      expect(parcelWeight('٨٫٠١'), isNotNull);
+      expect(parcelWeight('۰'), isNotNull);
+      expect(declaredValue('٣٠٠٠'), isNull);
+      expect(declaredValue('٣٠٠٠٫٠١'), isNotNull);
+      expect(declaredValue('٣٬٠٠٠'), isNotNull);
+      expect(positivePrice('NaN'), isNotNull);
+      expect(double.parse(normalizeOrderNumber(' ۷۰٫۵ ')), 70.5);
+    },
+  );
   test('trusted quote parses exact pricing and expiry boundaries', () {
     final quote = RouteQuote.fromJson({
       'id': 'quote-1',
@@ -23,6 +36,8 @@ void main() {
     expect(quote.distanceMeters, 5000);
     expect(proposedPriceForQuote('69.99', quote), isNotNull);
     expect(proposedPriceForQuote('70', quote), isNull);
+    expect(proposedPriceForQuote('٧٠', quote), isNull);
+    expect(proposedPriceForQuote('٦٩٫٩٩', quote), isNotNull);
     expect(proposedPriceForQuote('150', quote), isNull);
   });
 

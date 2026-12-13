@@ -196,21 +196,27 @@ class DriverOfferCard extends StatelessWidget {
             ],
           ),
           const Divider(height: BikoSpace.lg),
-          Row(
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: BikoSpace.sm,
             children: [
               const Text(
                 'عرض السائق',
                 style: TextStyle(color: UserColors.muted),
               ),
-              const Spacer(),
               PriceDisplay(offer.price, compact: true),
             ],
           ),
           const SizedBox(height: BikoSpace.sm),
-          PrimaryButton(
-            onPressed: onSelect,
-            label: 'اختيار',
-            icon: Icons.check_rounded,
+          Semantics(
+            label:
+                'عرض ${offer.driverFirstName} بقيمة ${formatAmount(offer.price)} جنيه',
+            child: PrimaryButton(
+              onPressed: onSelect,
+              label: 'اختيار',
+              icon: Icons.check_rounded,
+            ),
           ),
         ],
       ),
