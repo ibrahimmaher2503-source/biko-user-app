@@ -60,7 +60,9 @@ class OrderStatusController extends ChangeNotifier {
   Future<void> _loadOffers([int? expectedGeneration]) async {
     final generation = expectedGeneration ?? ++_supportingDataGeneration;
     try {
-      final offers = await ref.read(orderStatusRepositoryProvider).loadOffers(_order.id);
+      final offers = await ref
+          .read(orderStatusRepositoryProvider)
+          .loadOffers(_order.id);
       if (mounted &&
           generation == _supportingDataGeneration &&
           _order.status == OrderStatus.bidding) {
@@ -290,5 +292,4 @@ class OrderStatusController extends ChangeNotifier {
       }
     }
   }
-
 }

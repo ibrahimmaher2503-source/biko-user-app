@@ -37,9 +37,14 @@ class _CreateOrderPageState extends ConsumerState<CreateOrderPage> {
   @override
   void initState() {
     super.initState();
-    controller = BookingController(
-      ProviderScope.containerOf(context, listen: false), widget.service, _finish,
-    )..initialize(widget.prefill)..addListener(_changed);
+    controller =
+        BookingController(
+            ProviderScope.containerOf(context, listen: false),
+            widget.service,
+            _finish,
+          )
+          ..initialize(widget.prefill)
+          ..addListener(_changed);
   }
 
   void _changed() => setState(() {});
@@ -149,7 +154,9 @@ class _CreateOrderPageState extends ConsumerState<CreateOrderPage> {
                 Align(
                   alignment: AlignmentDirectional.centerStart,
                   child: TextButton.icon(
-                    onPressed: controller._quoteLoading ? null : controller._refreshQuote,
+                    onPressed: controller._quoteLoading
+                        ? null
+                        : controller._refreshQuote,
                     icon: const Icon(Icons.refresh_rounded),
                     label: const Text('إعادة حساب المسار'),
                   ),
@@ -284,7 +291,8 @@ class _CreateOrderPageState extends ConsumerState<CreateOrderPage> {
                 const SizedBox(height: BikoSpace.sm),
                 ConnectionStateView(
                   phase: controller._reconciler.phase,
-                  onRetry: controller._reconciler.phase == RecoveryPhase.unavailable
+                  onRetry:
+                      controller._reconciler.phase == RecoveryPhase.unavailable
                       ? controller._retryRecovery
                       : null,
                 ),
@@ -292,7 +300,10 @@ class _CreateOrderPageState extends ConsumerState<CreateOrderPage> {
               const SizedBox(height: BikoSpace.lg),
               PrimaryButton(
                 key: const Key('create-order'),
-                onPressed: controller._busy || controller._quoteLoading || controller._quote == null
+                onPressed:
+                    controller._busy ||
+                        controller._quoteLoading ||
+                        controller._quote == null
                     ? null
                     : _submit,
                 icon: Icons.search_rounded,
@@ -402,4 +413,3 @@ class _PricingSummary extends StatelessWidget {
     ),
   );
 }
-

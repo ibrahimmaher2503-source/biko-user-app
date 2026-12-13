@@ -46,7 +46,9 @@ class BookingController extends ChangeNotifier {
       _declaredValue.text = prefill.delivery == null
           ? ''
           : formatAmount(prefill.delivery!.declaredValue);
-      WidgetsBinding.instance.addPostFrameCallback((_) { if (mounted) unawaited(_refreshQuote()); });
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) unawaited(_refreshQuote());
+      });
     }
     for (final controller in [
       _price,
@@ -62,6 +64,7 @@ class BookingController extends ChangeNotifier {
   void _changed() {
     if (mounted) notifyListeners();
   }
+
   void _payloadChanged() {
     if (!_busy && _createdOrder == null) _intentId = null;
   }
@@ -213,5 +216,4 @@ class BookingController extends ChangeNotifier {
     await _reconciler.retryRead();
     if (mounted && _createdOrder != null) _finish(_createdOrder!);
   }
-
 }

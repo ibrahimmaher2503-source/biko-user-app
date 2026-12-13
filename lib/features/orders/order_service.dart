@@ -18,14 +18,8 @@ abstract interface class OrderStatusRepository {
   Future<List<DriverOffer>> loadOffers(String orderId);
   Future<DriverSummary?> loadAssignedDriver(String orderId);
   Future<String?> loadDeliveryConfirmationCode(String orderId);
-  Future<CustomerOrder> acceptOffer(
-    CustomerOrder current,
-    String offerId,
-  );
-  Future<CustomerOrder> cancelOrder(
-    CustomerOrder current,
-    String? reason,
-  );
+  Future<CustomerOrder> acceptOffer(CustomerOrder current, String offerId);
+  Future<CustomerOrder> cancelOrder(CustomerOrder current, String? reason);
   Future<CustomerOrder> expireElapsedOrder(CustomerOrder current);
 }
 

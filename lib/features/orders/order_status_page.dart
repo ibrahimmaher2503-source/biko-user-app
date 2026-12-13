@@ -34,7 +34,8 @@ class _OrderStatusPageState extends ConsumerState<OrderStatusPage> {
   void initState() {
     super.initState();
     controller = OrderStatusController(
-      ProviderScope.containerOf(context, listen: false), widget.initialOrder,
+      ProviderScope.containerOf(context, listen: false),
+      widget.initialOrder,
     )..addListener(_changed);
   }
 
@@ -130,7 +131,8 @@ class _OrderStatusPageState extends ConsumerState<OrderStatusPage> {
                       const SizedBox(height: BikoSpace.md),
                       RouteSummary(
                         pickupAddress: controller._order.pickup.displayAddress,
-                        destinationAddress: controller._order.destination.displayAddress,
+                        destinationAddress:
+                            controller._order.destination.displayAddress,
                         compact: bidding,
                       ),
                       const Divider(height: BikoSpace.xl),
@@ -142,7 +144,8 @@ class _OrderStatusPageState extends ConsumerState<OrderStatusPage> {
                             ),
                           ),
                           PriceDisplay(
-                            controller._order.agreedPrice ?? controller._order.proposedPrice,
+                            controller._order.agreedPrice ??
+                                controller._order.proposedPrice,
                           ),
                         ],
                       ),
@@ -166,7 +169,9 @@ class _OrderStatusPageState extends ConsumerState<OrderStatusPage> {
                     ),
                   ),
                   TextButton(
-                    onPressed: controller._actionsBlocked ? null : controller._refresh,
+                    onPressed: controller._actionsBlocked
+                        ? null
+                        : controller._refresh,
                     child: const Text('تحديث'),
                   ),
                 ],
@@ -178,7 +183,9 @@ class _OrderStatusPageState extends ConsumerState<OrderStatusPage> {
                 onSelect: controller._accept,
               ),
             ],
-            if (!terminal && !bidding && controller._order.driverId != null) ...[
+            if (!terminal &&
+                !bidding &&
+                controller._order.driverId != null) ...[
               const SizedBox(height: BikoSpace.md),
               Text(
                 'تحقّق من السائق والدراجة',
@@ -203,7 +210,9 @@ class _OrderStatusPageState extends ConsumerState<OrderStatusPage> {
               const SizedBox(height: BikoSpace.sm),
               DeliveryConfirmationCodeCard(code: controller._deliveryCode!),
             ],
-            if (!terminal && !bidding && controller._order.driverId != null) ...[
+            if (!terminal &&
+                !bidding &&
+                controller._order.driverId != null) ...[
               const SizedBox(height: BikoSpace.md),
               Text(
                 'موقع السائق ووقت الوصول',
@@ -235,12 +244,14 @@ class _OrderStatusPageState extends ConsumerState<OrderStatusPage> {
               const SizedBox(height: BikoSpace.md),
               ConnectionStateView(
                 phase: controller._reconciler.phase,
-                onRetry: controller._reconciler.phase == RecoveryPhase.unavailable
+                onRetry:
+                    controller._reconciler.phase == RecoveryPhase.unavailable
                     ? controller._retryMutationRead
                     : null,
               ),
             ],
-            if (customerCanCancel(controller._order.status) && !controller._showCancellation) ...[
+            if (customerCanCancel(controller._order.status) &&
+                !controller._showCancellation) ...[
               const SizedBox(height: BikoSpace.lg),
               OutlinedButton.icon(
                 key: const Key('show-cancellation'),
@@ -255,14 +266,17 @@ class _OrderStatusPageState extends ConsumerState<OrderStatusPage> {
               const SizedBox(height: BikoSpace.section),
               CancellationPanel(
                 reasonController: _cancellationReason,
-                reasonRequired: cancellationReasonRequired(controller._order.status),
+                reasonRequired: cancellationReasonRequired(
+                  controller._order.status,
+                ),
                 isLate: const {
                   OrderStatus.driverOnWay,
                   OrderStatus.driverArrived,
                 }.contains(controller._order.status),
                 busy: controller._actionsBlocked,
                 onConfirm: () => controller._cancel(_cancellationReason.text),
-                onBack: () => setState(() => controller._showCancellation = false),
+                onBack: () =>
+                    setState(() => controller._showCancellation = false),
               ),
             ],
             if (controller._order.status == OrderStatus.inProgress) ...[
@@ -356,4 +370,3 @@ class _TerminalSummary extends StatelessWidget {
     );
   }
 }
-

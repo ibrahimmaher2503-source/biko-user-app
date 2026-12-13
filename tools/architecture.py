@@ -17,6 +17,9 @@ def inspect(files):
             raise SystemExit('Reuse dashboard-values in ' + path)
         if path.startswith('supabase/functions/') and path.endswith('/index.ts') and 'const json =' in source:
             raise SystemExit('Reuse shared response helpers in ' + path)
+        if path.endswith(('/order_status_page.dart', '/create_order_page.dart', '/driver_home_screen.dart', '/active_order_screen.dart', '/verification_screen.dart')):
+            if re.search(r'\.(acceptOffer|cancelOrder|createOrder|createRouteQuote|loadOffers|loadWaitingOffers|setOnline|advanceOrder|completeDelivery|submitDriverDocument|submitMotorcycleDocument|rpc)\(|Supabase\.instance', source):
+                raise SystemExit('Move service calls to controllers in ' + path)
         lines = [' '.join(line.split()) for line in source.splitlines()
                  if len(line.strip()) > 4 and not line.strip().startswith(('//', 'import ', 'export '))]
         for i in range(len(lines) - 15):
