@@ -57,7 +57,7 @@ jobs:
       - run: flutter test --no-pub
         if: inputs.target != 'verification'
       - name: Android packaging smoke test with disposable signer
-        if: inputs.target == 'verification'
+        if: inputs.target == 'verification' && inputs.platform == 'android'
         run: |
           set -euo pipefail
           test "${{ inputs.platform }}" = android
@@ -98,11 +98,15 @@ jobs:
           flutter build appbundle --release --no-pub --build-number="$GITHUB_RUN_NUMBER" --dart-define-from-file="$RUNNER_TEMP/mobile.json"
           jarsigner -verify build/app/outputs/bundle/release/*.aab
       - name: Compile unsigned iOS release for signing validation
-        if: inputs.target != 'verification' && inputs.platform == 'ios'
+        if: inputs.platform == 'ios'
         env:
           MAPS_KEY: ${{ secrets.IOS_MAPS_KEY }}
         run: |
           set -euo pipefail
+          if [[ "${{ inputs.target }}" == verification ]]; then
+            flutter build ios --release --no-codesign --no-pub
+            exit 0
+          fi
           test -n "$MAPS_KEY"
           printf 'MAPS_API_KEY=%s\n' "$MAPS_KEY" > ios/Flutter/Maps.xcconfig
           flutter build ios --no-codesign --release --no-pub --build-number="$GITHUB_RUN_NUMBER" --dart-define-from-file="$RUNNER_TEMP/mobile.json"

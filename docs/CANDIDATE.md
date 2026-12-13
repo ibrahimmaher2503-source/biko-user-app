@@ -4,4 +4,4 @@ Use Candidate build on main. Configure separate staging and production GitHub en
 
 Only private repositories retain an AAB for three days. Public CI verifies and discards it. Build locally for private distribution. The iOS job only compiles unsigned. Archive and validate with the approved team and provisioning profile before TestFlight. Check that the run number exceeds previous store builds. This workflow does not publish.
 
-Verification mode supports Android only. It builds an arm64 smoke bundle with a disposable signer and no hosted configuration. It never uploads an artifact. It is not a store build.
+Verification mode compiles iOS without signing or builds an Android arm64 smoke bundle with a disposable signer and no hosted configuration. It never uploads an artifact. It is not a store build.
