@@ -4,7 +4,7 @@ on:
     inputs:
       target:
         type: choice
-        options: [staging, production]
+        options: [verification, staging, production]
         required: true
       platform:
         type: choice
@@ -46,7 +46,24 @@ jobs:
           flutter pub get --enforce-lockfile
       - run: flutter analyze --no-pub
       - run: flutter test --no-pub
+      - name: Android packaging smoke test with disposable signer
+        if: inputs.target == 'verification'
+        run: |
+          set -euo pipefail
+          test "${{ inputs.platform }}" = android
+          umask 077
+          export BIKO_STORE_FILE="$RUNNER_TEMP/fixture.jks"
+          trap 'rm -f "$BIKO_STORE_FILE"' EXIT
+          export BIKO_STORE_PASSWORD="$(openssl rand -hex 20)"
+          export BIKO_KEY_PASSWORD="$BIKO_STORE_PASSWORD"
+          export BIKO_KEY_ALIAS=ci-fixture
+          keytool -genkeypair -keystore "$BIKO_STORE_FILE" -storepass:env BIKO_STORE_PASSWORD -keypass:env BIKO_KEY_PASSWORD -alias ci-fixture -keyalg RSA -keysize 2048 -validity 1 -dname "CN=Biko Fixture"
+          flutter build appbundle --release --no-pub --target-platform android-arm64 --build-number="$GITHUB_RUN_NUMBER"
+          bundle=$(find build/app/outputs/bundle/release -name '*.aab' -print -quit)
+          jarsigner -verify "$bundle"
+          keytool -printcert -jarfile "$bundle" | grep -F 'CN=Biko Fixture'
       - name: Check mobile configuration
+        if: inputs.target != 'verification'
         env:
           CONFIG: ${{ inputs.platform == 'android' && secrets.ANDROID_CONFIG_JSON || secrets.IOS_CONFIG_JSON }}
           TARGET: ${{ inputs.target }}
@@ -54,7 +71,7 @@ jobs:
           EXPECTED_HOST: ${{ vars.BIKO_SUPABASE_HOST }}
         run: python3 tools/candidate.py
       - name: Build signed Android bundle
-        if: inputs.platform == 'android'
+        if: inputs.target != 'verification' && inputs.platform == 'android'
         env:
           UPLOAD_JKS: ${{ secrets.UPLOAD_JKS_BASE64 }}
           BIKO_STORE_PASSWORD: ${{ secrets.BIKO_STORE_PASSWORD }}
@@ -71,7 +88,7 @@ jobs:
           flutter build appbundle --release --no-pub --build-number="$GITHUB_RUN_NUMBER" --dart-define-from-file="$RUNNER_TEMP/mobile.json"
           jarsigner -verify build/app/outputs/bundle/release/*.aab
       - name: Compile unsigned iOS release for signing validation
-        if: inputs.platform == 'ios'
+        if: inputs.target != 'verification' && inputs.platform == 'ios'
         env:
           MAPS_KEY: ${{ secrets.IOS_MAPS_KEY }}
         run: |
@@ -80,7 +97,7 @@ jobs:
           printf 'MAPS_API_KEY=%s\n' "$MAPS_KEY" > ios/Flutter/Maps.xcconfig
           flutter build ios --no-codesign --release --no-pub --build-number="$GITHUB_RUN_NUMBER" --dart-define-from-file="$RUNNER_TEMP/mobile.json"
       - uses: actions/upload-artifact@v4
-        if: inputs.platform == 'android' && github.event.repository.private
+        if: inputs.target != 'verification' && inputs.platform == 'android' && github.event.repository.private
         with:
           name: android-${{ inputs.target }}-${{ github.run_number }}
           path: build/app/outputs/bundle/release/*.aab
