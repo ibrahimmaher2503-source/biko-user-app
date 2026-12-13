@@ -40,7 +40,10 @@ dependencies:
   image_picker: 1.2.2
   url_launcher: 6.3.2
   app_core:
-    path: packages/app_core
+    git:
+      url: https://github.com/ibrahimmaher2503-source/biko-shared.git
+      path: packages/app_core
+      ref: v1.0.0
 
 dev_dependencies:
   flutter_test:

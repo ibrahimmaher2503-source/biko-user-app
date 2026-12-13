@@ -23,9 +23,7 @@ Keep trusted order, pricing, and authorization rules in the existing PostgreSQL 
 
 ## Independent repository
 
-Run all commands above from this repository root. `packages/app_core` is a local
-copy owned by this repository: no sibling checkout or Git package is required.
-Changes to this copy do not propagate to the other mobile app automatically.
+Run all commands above from this repository root. The shared package is pinned to a private Git release.
 
 The shared Supabase backend (migrations, Edge Functions, seed data, database tests)
 is maintained in https://github.com/ibrahimmaher2503-source/biko-dashboard.
@@ -38,3 +36,9 @@ CI is not configured for this extracted mobile repository.
 Extracted from https://github.com/ibrahimmaher2503-source/biko at `eb44e7c36d528059ece11d0cb5fca1633dfd8ad9`.
 This repository starts with a snapshot commit. Earlier commit history remains
 in the original repository, which was left intact.
+
+## Shared Flutter dependency
+
+This app requires read access to the private biko-shared repository. Authenticate Git for GitHub HTTPS before running flutter pub get. CI uses a repository-specific read-only deploy key stored as BIKO_SHARED_KEY. Do not expose that key to untrusted pull requests.
+
+Use Flutter 3.41.9. Pin app_core to a release tag in pubspec.yaml. When upgrading, run flutter pub get, review the resolved commit in pubspec.lock, commit both files and run flutter analyze and flutter test. Do not vendor packages/app_core.
