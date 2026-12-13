@@ -24,10 +24,18 @@ jobs:
           persist-credentials: false
       - run: python tools/architecture.py
         working-directory: .
+      - uses: actions/setup-java@v4
+        if: inputs.platform == 'android'
+        with:
+          distribution: temurin
+          java-version: '17'
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: '3.41.9'
           channel: stable
+      - name: Pin Flutter Gradle runtime
+        if: inputs.platform == 'android'
+        run: flutter config --jdk-dir="$JAVA_HOME"
       - name: Resolve locked packages using read-only access
         env:
           SHARED_KEY: ${{ secrets.BIKO_SHARED_KEY }}
@@ -45,7 +53,9 @@ jobs:
           export GIT_CONFIG_VALUE_0=https://github.com/ibrahimmaher2503-source/biko-shared.git
           flutter pub get --enforce-lockfile
       - run: flutter analyze --no-pub
+        if: inputs.target != 'verification'
       - run: flutter test --no-pub
+        if: inputs.target != 'verification'
       - name: Android packaging smoke test with disposable signer
         if: inputs.target == 'verification'
         run: |
