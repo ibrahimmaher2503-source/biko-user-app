@@ -29,11 +29,11 @@ packages:
     dependency: "direct main"
     description:
       path: "packages/app_core"
-      ref: "v1.4.1"
-      resolved-ref: "cf46fcf1e5035b4eddeb147cc5639939c4a17208"
+      ref: "v1.4.2"
+      resolved-ref: "f5a03e4d09defbf34be409fbc4205f601a2d7b09"
       url: "https://github.com/ibrahimmaher2503-source/biko-shared.git"
     source: git
-    version: "1.4.1"
+    version: "1.4.2"
   app_links:
     dependency: transitive
     description:

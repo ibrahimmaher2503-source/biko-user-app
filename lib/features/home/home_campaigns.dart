@@ -49,11 +49,11 @@ class _CampaignsState extends State<_Campaigns> {
   );
   @override
   Widget build(BuildContext context) {
-    final large = MediaQuery.textScalerOf(context).scale(16) > 20;
+    final scale = MediaQuery.textScalerOf(context).scale(20) / 20;
     return Column(
       children: [
         SizedBox(
-          height: large ? 226 : 160,
+          height: scale <= 1.1 ? 160 : 160 * scale + 50,
           child: PageView(
             onPageChanged: (value) => setState(() => page = value),
             children: [
@@ -95,7 +95,7 @@ class _CampaignsState extends State<_Campaigns> {
                           Align(
                             alignment: Alignment.centerRight,
                             child: FractionallySizedBox(
-                              widthFactor: .55,
+                              widthFactor: scale > 1.25 ? 0.72 : 0.55,
                               child: Padding(
                                 padding: const EdgeInsetsDirectional.only(
                                   start: 16,
