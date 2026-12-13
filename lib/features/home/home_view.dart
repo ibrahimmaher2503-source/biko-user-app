@@ -9,6 +9,8 @@ import 'package:user_app/features/orders/order_models.dart';
 import 'package:user_app/features/orders/order_history_view.dart';
 import 'package:user_app/features/maps/location_picker_page.dart';
 
+part 'home_campaigns.dart';
+
 class HomeView extends ConsumerStatefulWidget {
   const HomeView({
     required this.onRide,
@@ -102,37 +104,42 @@ class _HomeViewState extends ConsumerState<HomeView> {
           BikoSpace.xl,
         ),
         children: [
-          const JourneyBrief(
+          Text(
             'إلى أين؟',
-            icon: Icons.route_rounded,
-            featured: true,
-            detail: 'حدّد المسار ثم اختر الخدمة.',
-          ),
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(BikoSpace.sm),
-              child: Column(
-                children: [
-                  LocationField(
-                    fieldKey: const Key('home-pickup-location'),
-                    label: 'نقطة الاستلام',
-                    address: _pickup?.displayAddress,
-                    onTap: () => _selectLocation(true),
-                  ),
-                  const SizedBox(height: BikoSpace.gap),
-                  LocationField(
-                    fieldKey: const Key('home-destination-location'),
-                    label: 'الوجهة',
-                    address: _destination?.displayAddress,
-                    onTap: () => _selectLocation(false),
-                  ),
-                ],
-              ),
+            style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+              fontSize: 30,
+              fontWeight: FontWeight.w800,
             ),
           ),
-          const SizedBox(height: BikoSpace.md),
+          const SizedBox(height: 16),
+          Material(
+            color: const Color(0xFFF3F5F8),
+            borderRadius: BorderRadius.circular(22),
+            clipBehavior: Clip.antiAlias,
+            child: Column(
+              children: [
+                _Stop(
+                  key: const Key('home-pickup-location'),
+                  pickup: true,
+                  address: _pickup?.displayAddress,
+                  onTap: () => _selectLocation(true),
+                ),
+                const Padding(
+                  padding: EdgeInsetsDirectional.only(start: 54, end: 18),
+                  child: Divider(height: 1),
+                ),
+                _Stop(
+                  key: const Key('home-destination-location'),
+                  pickup: false,
+                  address: _destination?.displayAddress,
+                  onTap: () => _selectLocation(false),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 22),
           Text('احجز الآن', style: Theme.of(context).textTheme.titleLarge),
-          const SizedBox(height: BikoSpace.sm),
+          const SizedBox(height: 12),
           ref
               .watch(homeServicesProvider)
               .when(
@@ -141,80 +148,172 @@ class _HomeViewState extends ConsumerState<HomeView> {
                 error: (_, _) => _serviceNotice('تعذر تحميل الخدمات.'),
                 data: (enabled) => enabled.isEmpty
                     ? _serviceNotice('لا توجد خدمات متاحة حاليًا.')
-                    : Row(
+                    : Column(
                         children: [
-                          if (enabled.contains(ServiceType.ride))
-                            Expanded(
-                              child: _ServiceOption(
-                                key: const Key('ride-service'),
-                                icon: Icons.two_wheeler_rounded,
-                                title: 'رحلة',
-                                description: 'راكب واحد',
-                                color: UserColors.primary,
-                                onTap: () =>
-                                    _start(ServiceType.ride, widget.onRide),
-                              ),
-                            ),
-                          if (enabled.length > 1)
-                            const SizedBox(width: BikoSpace.gap),
                           if (enabled.contains(ServiceType.delivery))
-                            Expanded(
-                              child: _ServiceOption(
-                                key: const Key('delivery-service'),
-                                icon: Icons.inventory_2_outlined,
-                                title: 'توصيل',
-                                description: 'طرد حتى 8 كجم',
-                                color: UserColors.warning,
-                                onTap: () => _start(
-                                  ServiceType.delivery,
-                                  widget.onDelivery,
-                                ),
+                            _ServiceOption(
+                              key: const Key('delivery-service'),
+                              delivery: true,
+                              onTap: () => _start(
+                                ServiceType.delivery,
+                                widget.onDelivery,
                               ),
                             ),
+                          if (enabled.length > 1) const SizedBox(height: 10),
+                          if (enabled.contains(ServiceType.ride))
+                            _ServiceOption(
+                              key: const Key('ride-service'),
+                              delivery: false,
+                              onTap: () =>
+                                  _start(ServiceType.ride, widget.onRide),
+                            ),
+                          if (enabled.contains(ServiceType.delivery)) ...[
+                            const SizedBox(height: 22),
+                            _Campaigns(
+                              onBook: () => _start(
+                                ServiceType.delivery,
+                                widget.onDelivery,
+                              ),
+                            ),
+                          ],
                         ],
                       ),
               ),
-          const SizedBox(height: BikoSpace.lg),
-          Row(
+          if (history.asData?.value.isEmpty != true) ...[
+            const SizedBox(height: BikoSpace.md),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'آخر طلب',
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
+                ),
+                TextButton(
+                  onPressed: widget.onHistory,
+                  child: const Text('كل الطلبات'),
+                ),
+              ],
+            ),
+            const SizedBox(height: BikoSpace.sm),
+            history.when(
+              loading: () => const LinearProgressIndicator(),
+              error: (_, _) => UserInlineMessage(
+                message: 'تعذر تحميل آخر طلب. يمكنك إنشاء طلب جديد الآن.',
+                actionLabel: 'إعادة المحاولة',
+                onAction: () {
+                  ref
+                    ..invalidate(orderHistoryProvider)
+                    ..invalidate(orderHistoryPageProvider);
+                },
+              ),
+              data: (orders) => orders.isEmpty
+                  ? const SizedBox.shrink()
+                  : OrderHistoryCard(
+                      order: orders.first,
+                      onOpenDetails: () =>
+                          context.push('/orders/${orders.first.id}'),
+                      onBookAgain: () =>
+                          widget.onBookAgain(orders.first.bookAgainDraft()),
+                    ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class HomeBar extends StatelessWidget implements PreferredSizeWidget {
+  const HomeBar({required this.onAccount, super.key});
+  final VoidCallback onAccount;
+  @override
+  Size get preferredSize => const Size.fromHeight(62);
+  @override
+  Widget build(BuildContext context) => AppBar(
+    toolbarHeight: 62,
+    title: Semantics(
+      label: 'بيكو',
+      excludeSemantics: true,
+      child: Text(
+        'BIKO',
+        textDirection: TextDirection.ltr,
+        style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+          fontWeight: FontWeight.w900,
+          letterSpacing: -1.4,
+          color: UserColors.primary,
+          fontSize: 29,
+        ),
+      ),
+    ),
+    actions: [
+      IconButton(
+        tooltip: 'عرض حسابي',
+        onPressed: onAccount,
+        icon: const CircleAvatar(
+          radius: 19,
+          backgroundColor: UserColors.surfaceSecondary,
+          child: Icon(
+            Icons.person_outline_rounded,
+            color: UserColors.text,
+            size: 23,
+          ),
+        ),
+      ),
+      const SizedBox(width: 10),
+    ],
+  );
+}
+
+class _Stop extends StatelessWidget {
+  const _Stop({
+    required this.pickup,
+    required this.address,
+    required this.onTap,
+    super.key,
+  });
+  final bool pickup;
+  final String? address;
+  final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context) {
+    final label = pickup ? 'نقطة الاستلام' : 'الوجهة';
+    return Semantics(
+      button: true,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+          child: Row(
             children: [
+              Icon(
+                pickup ? Icons.my_location_rounded : Icons.location_on_rounded,
+                color: pickup ? UserColors.text : UserColors.primary,
+                size: 23,
+              ),
+              const SizedBox(width: 14),
               Expanded(
-                child: Text(
-                  'آخر طلب',
-                  style: Theme.of(context).textTheme.titleLarge,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (address != null)
+                      Text(label, style: Theme.of(context).textTheme.bodySmall),
+                    Text(
+                      address ?? label,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              TextButton(
-                onPressed: widget.onHistory,
-                child: const Text('كل الطلبات'),
-              ),
+              const SizedBox(width: 10),
+              const Icon(Icons.map_outlined, color: UserColors.muted, size: 21),
             ],
           ),
-          const SizedBox(height: BikoSpace.sm),
-          history.when(
-            loading: () => const LinearProgressIndicator(),
-            error: (_, _) => UserInlineMessage(
-              message: 'تعذر تحميل آخر طلب. يمكنك إنشاء طلب جديد الآن.',
-              actionLabel: 'إعادة المحاولة',
-              onAction: () {
-                ref
-                  ..invalidate(orderHistoryProvider)
-                  ..invalidate(orderHistoryPageProvider);
-              },
-            ),
-            data: (orders) => orders.isEmpty
-                ? const UserInlineMessage(
-                    message: 'لا توجد طلبات سابقة. أول طلب لك يبدأ من هنا.',
-                    icon: Icons.history_toggle_off_rounded,
-                  )
-                : OrderHistoryCard(
-                    order: orders.first,
-                    onOpenDetails: () =>
-                        context.push('/orders/${orders.first.id}'),
-                    onBookAgain: () =>
-                        widget.onBookAgain(orders.first.bookAgainDraft()),
-                  ),
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -222,51 +321,63 @@ class _HomeViewState extends ConsumerState<HomeView> {
 
 class _ServiceOption extends StatelessWidget {
   const _ServiceOption({
-    required this.icon,
-    required this.title,
-    required this.description,
-    required this.color,
+    required this.delivery,
     required this.onTap,
     super.key,
   });
-
-  final IconData icon;
-  final String title;
-  final String description;
-  final Color color;
+  final bool delivery;
   final VoidCallback onTap;
-
   @override
-  Widget build(BuildContext context) => Card(
+  Widget build(BuildContext context) => Material(
+    color: delivery ? const Color(0xFFFFE9E5) : UserColors.surfaceSecondary,
+    clipBehavior: Clip.antiAlias,
+    borderRadius: BorderRadius.circular(22),
     child: InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(BikoRadius.medium),
       child: Padding(
-        padding: const EdgeInsets.all(BikoSpace.md),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        padding: const EdgeInsetsDirectional.fromSTEB(18, 8, 10, 8),
+        child: Row(
           children: [
-            Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: color.withValues(alpha: .1),
-                    shape: BoxShape.circle,
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    delivery ? 'توصيل' : 'رحلة',
+                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.w800,
+                    ),
                   ),
-                  child: Icon(icon, color: color, size: 26),
-                ),
-                const Spacer(),
-                const Icon(
-                  Icons.arrow_forward_rounded,
-                  size: 20,
-                  color: UserColors.muted,
-                ),
-              ],
+                  const SizedBox(height: 3),
+                  Text(
+                    delivery ? 'طرد حتى 8 كجم' : 'راكب واحد',
+                    style: Theme.of(context).textTheme.bodyMedium,
+                  ),
+                  const SizedBox(height: 10),
+                  const CircleAvatar(
+                    radius: 15,
+                    backgroundColor: UserColors.text,
+                    child: Icon(
+                      Icons.arrow_forward_rounded,
+                      color: Colors.white,
+                      size: 18,
+                    ),
+                  ),
+                ],
+              ),
             ),
-            const SizedBox(height: 12),
-            Text(title, style: Theme.of(context).textTheme.titleMedium),
-            Text(description, style: Theme.of(context).textTheme.bodySmall),
+            if (delivery)
+              Image.asset(
+                'assets/biko/scooter.webp',
+                width: MediaQuery.sizeOf(context).width.clamp(200, 420) * .36,
+                height: 117,
+                excludeFromSemantics: true,
+              )
+            else
+              const Padding(
+                padding: EdgeInsets.all(18),
+                child: Icon(Icons.two_wheeler_rounded, size: 64),
+              ),
           ],
         ),
       ),

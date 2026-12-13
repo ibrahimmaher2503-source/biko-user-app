@@ -62,13 +62,10 @@ class _UserShellState extends ConsumerState<UserShell> {
       const ProfileView(),
     ];
     return Scaffold(
-      appBar: AppTopBar(
-        title: switch (_index) {
-          0 => 'بيكو',
-          1 => 'طلباتي',
-          _ => 'الحساب',
-        },
-      ),
+      backgroundColor: Colors.white,
+      appBar: _index == 0
+          ? HomeBar(onAccount: () => setState(() => _index = 2))
+          : AppTopBar(title: _index == 1 ? 'طلباتي' : 'الحساب'),
       body: SafeArea(
         child: IndexedStack(index: _index, children: pages),
       ),

@@ -214,29 +214,28 @@ class _BikoGraphic extends StatelessWidget {
   Widget build(BuildContext context) => Semantics(
     label: 'بيكو',
     image: true,
-    child: Container(
-      width: 248,
-      padding: const EdgeInsets.symmetric(vertical: 28),
-      decoration: BoxDecoration(
-        color: BikoColors.textPrimary,
-        borderRadius: BorderRadius.circular(36),
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          JourneyMark(icon: icon),
-          const SizedBox(height: 16),
-          Text(
-            'BIKO',
-            textDirection: TextDirection.ltr,
-            style: Theme.of(context).textTheme.titleLarge?.copyWith(
-              color: Colors.white,
-              letterSpacing: 5,
-              fontWeight: FontWeight.w800,
-            ),
+    child: Stack(
+      alignment: Alignment.center,
+      children: [
+        Container(
+          width: 228,
+          height: 228,
+          decoration: const BoxDecoration(
+            color: BikoColors.primarySoft,
+            shape: BoxShape.circle,
           ),
-        ],
-      ),
+        ),
+        Image.asset('assets/biko/scooter.webp', width: 218, height: 218),
+        Positioned(
+          bottom: 0,
+          right: 10,
+          child: CircleAvatar(
+            radius: 24,
+            backgroundColor: BikoColors.textPrimary,
+            child: Icon(icon, color: Colors.white),
+          ),
+        ),
+      ],
     ),
   );
 }

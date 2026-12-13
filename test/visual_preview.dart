@@ -31,7 +31,26 @@ void main() {
           page == 'intro'
               ? const UserAuthEntry()
               : Scaffold(
-                  appBar: const AppTopBar(title: 'بيكو'),
+                  backgroundColor: Colors.white,
+                  appBar: HomeBar(onAccount: () {}),
+                  bottomNavigationBar: AppBottomNavigation(
+                    currentIndex: 0,
+                    onDestinationSelected: (_) {},
+                    destinations: const [
+                      NavigationDestination(
+                        icon: Icon(Icons.near_me_rounded),
+                        label: 'الرئيسية',
+                      ),
+                      NavigationDestination(
+                        icon: Icon(Icons.receipt_long_outlined),
+                        label: 'طلباتي',
+                      ),
+                      NavigationDestination(
+                        icon: Icon(Icons.person_outline_rounded),
+                        label: 'الحساب',
+                      ),
+                    ],
+                  ),
                   body: HomeView(
                     onRide: () {},
                     onDelivery: () {},
