@@ -16,7 +16,7 @@ class OrderDetailsPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final order = ref.watch(orderDetailsProvider(orderId));
     return Scaffold(
-      appBar: AppBar(title: const Text('تفاصيل الطلب')),
+      appBar: const AppTopBar(title: 'تفاصيل الطلب'),
       body: order.when(
         loading: () => const SafeArea(child: LoadingSkeleton()),
         error: (error, _) => UserErrorState(
@@ -67,6 +67,7 @@ class _OrderDetails extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: BikoSpace.md),
+                  const Divider(height: 20),
                   RouteSummary(
                     pickupAddress: order.pickup.displayAddress,
                     destinationAddress: order.destination.displayAddress,

@@ -102,38 +102,12 @@ class _HomeViewState extends ConsumerState<HomeView> {
           BikoSpace.xl,
         ),
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'إلى أين؟',
-                      style: Theme.of(context).textTheme.headlineMedium,
-                    ),
-                    const SizedBox(height: BikoSpace.xs),
-                    Text(
-                      'حدّد المسار ثم اختر الخدمة.',
-                      style: Theme.of(context).textTheme.bodyMedium,
-                    ),
-                  ],
-                ),
-              ),
-              DecoratedBox(
-                decoration: BoxDecoration(
-                  color: UserColors.primarySoft,
-                  borderRadius: BorderRadius.circular(BikoRadius.medium),
-                ),
-                child: const Padding(
-                  padding: EdgeInsets.all(BikoSpace.sm),
-                  child: Icon(Icons.my_location_rounded),
-                ),
-              ),
-            ],
+          const JourneyBrief(
+            'إلى أين؟',
+            icon: Icons.route_rounded,
+            featured: true,
+            detail: 'حدّد المسار ثم اختر الخدمة.',
           ),
-          const SizedBox(height: BikoSpace.md),
           Card(
             child: Padding(
               padding: const EdgeInsets.all(BikoSpace.sm),
@@ -272,19 +246,26 @@ class _ServiceOption extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            DecoratedBox(
-              decoration: BoxDecoration(
-                color: color.withValues(alpha: .1),
-                borderRadius: BorderRadius.circular(BikoRadius.small),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.all(BikoSpace.xs),
-                child: Icon(icon, color: color, size: 24),
-              ),
+            Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: color.withValues(alpha: .1),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(icon, color: color, size: 26),
+                ),
+                const Spacer(),
+                const Icon(
+                  Icons.arrow_forward_rounded,
+                  size: 20,
+                  color: UserColors.muted,
+                ),
+              ],
             ),
-            const SizedBox(height: BikoSpace.sm),
+            const SizedBox(height: 12),
             Text(title, style: Theme.of(context).textTheme.titleMedium),
-            const SizedBox(height: BikoSpace.xs),
             Text(description, style: Theme.of(context).textTheme.bodySmall),
           ],
         ),

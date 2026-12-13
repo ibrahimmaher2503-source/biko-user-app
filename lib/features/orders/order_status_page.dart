@@ -101,16 +101,24 @@ class _OrderStatusPageState extends ConsumerState<OrderStatusPage> {
             BikoSpace.xl,
           ),
           children: [
-            Row(
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              spacing: 8,
+              runSpacing: 8,
               children: [
                 ServiceTypeBadge(code: controller._order.service.databaseValue),
-                const Spacer(),
                 StatusBadge(
                   label: orderStatusLabel(controller._order.status),
                   color: orderStatusColor(context, controller._order.status),
                 ),
               ],
             ),
+            const SizedBox(height: 12),
+            if (bidding)
+              const JourneyBrief(
+                'قارن الأسعار واختر السائق',
+                icon: Icons.local_offer_outlined,
+              ),
             const SizedBox(height: BikoSpace.md),
             if (terminal)
               Column(

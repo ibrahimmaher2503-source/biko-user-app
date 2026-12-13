@@ -367,6 +367,8 @@ class _LocationPickerPageState extends ConsumerState<LocationPickerPage> {
                     Align(
                       alignment: AlignmentDirectional.centerStart,
                       child: FloatingActionButton.small(
+                        backgroundColor: BikoColors.textPrimary,
+                        foregroundColor: Colors.white,
                         heroTag: 'current-location',
                         tooltip: 'استخدم موقعي الحالي',
                         onPressed: _loading ? null : _useCurrentLocation,
@@ -381,12 +383,23 @@ class _LocationPickerPageState extends ConsumerState<LocationPickerPage> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          Text(
-                            selected?.displayAddress ??
-                                'اختر نقطة من الخريطة أو ابحث عن مكان',
-                            maxLines: keyboardOpen ? 1 : 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: Theme.of(context).textTheme.bodyMedium,
+                          Row(
+                            children: [
+                              const Icon(
+                                Icons.location_on_rounded,
+                                color: BikoColors.primary,
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  selected?.displayAddress ??
+                                      'اختر نقطة من الخريطة أو ابحث عن مكان',
+                                  maxLines: keyboardOpen ? 1 : 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: Theme.of(context).textTheme.titleSmall,
+                                ),
+                              ),
+                            ],
                           ),
                           const SizedBox(height: BikoSpace.sm),
                           PrimaryButton(

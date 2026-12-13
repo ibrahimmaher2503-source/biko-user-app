@@ -123,14 +123,12 @@ class _CreateOrderPageState extends ConsumerState<CreateOrderPage> {
                           ),
                         ],
                       ),
-                      const SizedBox(height: BikoSpace.md),
-                      Text(
+                      JourneyBrief(
                         delivery ? 'أرسل طردك بسهولة' : 'إلى أين تريد الذهاب؟',
-                        style: Theme.of(context).textTheme.headlineMedium,
-                      ),
-                      const SizedBox(height: BikoSpace.xs),
-                      Text(
-                        delivery
+                        icon: delivery
+                            ? Icons.inventory_2_outlined
+                            : Icons.two_wheeler_rounded,
+                        detail: delivery
                             ? 'طرد واحد، بيانات واضحة، وسعر نقدي قبل الإرسال.'
                             : 'رحلة لشخص واحد. راجع السعر قبل عرضه على السائقين.',
                       ),

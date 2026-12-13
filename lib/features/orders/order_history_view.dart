@@ -168,16 +168,10 @@ class OrderHistoryCard extends StatelessWidget {
               spacing: BikoSpace.sm,
               runSpacing: BikoSpace.xs,
               children: [
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    ServiceTypeBadge(code: order.service.databaseValue),
-                    const SizedBox(width: BikoSpace.sm),
-                    StatusBadge(
-                      label: orderStatusLabel(order.status),
-                      color: orderStatusColor(context, order.status),
-                    ),
-                  ],
+                ServiceTypeBadge(code: order.service.databaseValue),
+                StatusBadge(
+                  label: orderStatusLabel(order.status),
+                  color: orderStatusColor(context, order.status),
                 ),
                 Text(
                   formatOrderDate(order.createdAt),
@@ -201,7 +195,7 @@ class OrderHistoryCard extends StatelessWidget {
                   order.agreedPrice ?? order.proposedPrice,
                   compact: true,
                 ),
-                TextButton.icon(
+                OutlinedButton.icon(
                   onPressed: onBookAgain,
                   icon: const Icon(Icons.replay_rounded),
                   label: const Text('احجز مرة أخرى'),

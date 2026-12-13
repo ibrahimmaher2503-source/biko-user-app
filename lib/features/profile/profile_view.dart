@@ -116,6 +116,11 @@ class _ProfileViewState extends ConsumerState<ProfileView> {
         BikoSpace.xl,
       ),
       children: [
+        if (_editing)
+          const JourneyBrief(
+            'بياناتك الشخصية',
+            icon: Icons.manage_accounts_outlined,
+          ),
         profile.when(
           loading: () => const LoadingSkeleton(),
           error: (error, _) => UserErrorState(
@@ -192,7 +197,7 @@ class _ProfileSummary extends StatelessWidget {
                   style: Theme.of(context).textTheme.titleLarge,
                 ),
               ),
-              IconButton(
+              IconButton.filledTonal(
                 key: const Key('edit-profile'),
                 tooltip: 'تعديل الحساب',
                 onPressed: onEdit,
@@ -201,6 +206,7 @@ class _ProfileSummary extends StatelessWidget {
             ],
           ),
           const SizedBox(height: BikoSpace.md),
+          const Divider(height: 24),
           _ProfileLine(icon: Icons.email_outlined, value: profile.email),
           if (profile.phone case final phone?) ...[
             const SizedBox(height: BikoSpace.gap),

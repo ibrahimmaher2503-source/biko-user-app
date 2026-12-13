@@ -98,7 +98,7 @@ class _BiddingCountdownState extends State<BiddingCountdown> {
                 textDirection: TextDirection.ltr,
                 style: const TextStyle(
                   color: UserColors.warning,
-                  fontSize: 24,
+                  fontSize: 22,
                   fontWeight: FontWeight.w900,
                 ),
               ),
@@ -189,7 +189,10 @@ class DriverOfferCard extends StatelessWidget {
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
-                    Text('${offer.completedTripCount} رحلة مكتملة'),
+                    Text(
+                      '${offer.completedTripCount} رحلة مكتملة',
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
                   ],
                 ),
               ),

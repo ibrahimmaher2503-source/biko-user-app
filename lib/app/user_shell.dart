@@ -78,7 +78,7 @@ class _UserShellState extends ConsumerState<UserShell> {
         destinations: const [
           NavigationDestination(
             icon: Icon(Icons.home_outlined),
-            selectedIcon: Icon(Icons.home_rounded),
+            selectedIcon: Icon(Icons.near_me_rounded),
             label: 'الرئيسية',
           ),
           NavigationDestination(

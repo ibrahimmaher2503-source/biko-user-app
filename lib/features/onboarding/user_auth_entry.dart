@@ -215,41 +215,24 @@ class _BikoGraphic extends StatelessWidget {
     label: 'بيكو',
     image: true,
     child: Container(
-      width: 196,
-      height: 196,
+      width: 248,
+      padding: const EdgeInsets.symmetric(vertical: 28),
       decoration: BoxDecoration(
         color: BikoColors.textPrimary,
-        borderRadius: BorderRadius.circular(BikoRadius.sheet),
+        borderRadius: BorderRadius.circular(36),
       ),
-      child: Stack(
-        alignment: Alignment.center,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Positioned(
-            top: 28,
-            child: Text(
-              'BIKO',
-              textDirection: TextDirection.ltr,
-              style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                color: BikoColors.surface,
-                fontWeight: FontWeight.w800,
-                letterSpacing: 2,
-              ),
-            ),
-          ),
-          Container(
-            width: 104,
-            height: 104,
-            decoration: const BoxDecoration(
-              color: BikoColors.primary,
-              shape: BoxShape.circle,
-            ),
-            child: Icon(icon, color: BikoColors.surface, size: 56),
-          ),
-          const Positioned(
-            bottom: 26,
-            child: SizedBox(
-              width: 112,
-              child: Divider(color: BikoColors.primary, thickness: 4),
+          JourneyMark(icon: icon),
+          const SizedBox(height: 16),
+          Text(
+            'BIKO',
+            textDirection: TextDirection.ltr,
+            style: Theme.of(context).textTheme.titleLarge?.copyWith(
+              color: Colors.white,
+              letterSpacing: 5,
+              fontWeight: FontWeight.w800,
             ),
           ),
         ],
