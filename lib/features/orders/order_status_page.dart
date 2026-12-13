@@ -113,7 +113,14 @@ class _OrderStatusPageState extends ConsumerState<OrderStatusPage> {
             ),
             const SizedBox(height: BikoSpace.md),
             if (terminal)
-              _TerminalSummary(order: controller._order)
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _TerminalSummary(order: controller._order),
+                  if (controller._order.status == OrderStatus.completed)
+                    TripContact(orderId: controller._order.id, review: true),
+                ],
+              )
             else
               Card(
                 color: bidding ? UserColors.primarySoft : null,
@@ -203,6 +210,7 @@ class _OrderStatusPageState extends ConsumerState<OrderStatusPage> {
                 DriverSummaryCard(driver: controller._driver!),
               const SizedBox(height: BikoSpace.sm),
               CustomerOrderContactActions(order: controller._order),
+              TripContact(orderId: controller._order.id),
             ],
             if (controller._order.service == ServiceType.delivery &&
                 !isTerminalOrder(controller._order.status) &&

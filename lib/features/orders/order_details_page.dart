@@ -76,6 +76,14 @@ class _OrderDetails extends StatelessWidget {
             ),
           ),
           const SizedBox(height: BikoSpace.gap),
+          if (order.status == OrderStatus.completed ||
+              (!terminal &&
+                  order.driverId != null &&
+                  order.status != OrderStatus.bidding))
+            TripContact(
+              orderId: order.id,
+              review: order.status == OrderStatus.completed,
+            ),
           _DetailsCard(
             title: terminal && order.status == OrderStatus.completed
                 ? 'الإيصال'
