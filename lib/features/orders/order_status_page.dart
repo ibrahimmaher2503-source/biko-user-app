@@ -15,6 +15,8 @@ import 'package:user_app/features/orders/customer_order_contact.dart';
 import 'package:user_app/features/orders/order_rules.dart';
 import 'package:user_app/features/orders/order_tracking.dart';
 
+part 'order_status_controller.dart';
+
 class OrderStatusPage extends ConsumerStatefulWidget {
   const OrderStatusPage({required this.initialOrder, super.key});
 
@@ -25,301 +27,36 @@ class OrderStatusPage extends ConsumerStatefulWidget {
 }
 
 class _OrderStatusPageState extends ConsumerState<OrderStatusPage> {
-  late CustomerOrder _order;
-  late final MutationReconciler _reconciler;
   final _cancellationReason = TextEditingController();
-  List<DriverOffer> _offers = const [];
-  DriverSummary? _driver;
-  String? _deliveryCode;
-  ReadFailure? _readFailure;
-  String? _actionMessage;
-  bool _refreshing = false;
-  bool _showCancellation = false;
-
-  bool get _actionsBlocked => _reconciler.blocksActions || _refreshing;
+  late final OrderStatusController controller;
 
   @override
   void initState() {
     super.initState();
-    _order = widget.initialOrder;
-    _reconciler = MutationReconciler()..addListener(_reconcilerChanged);
-    unawaited(_loadSupportingData());
+    controller = OrderStatusController(
+      ProviderScope.containerOf(context, listen: false), widget.initialOrder,
+    )..addListener(_changed);
   }
+
+  void _changed() => setState(() {});
 
   @override
   void didUpdateWidget(covariant OrderStatusPage oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (!identical(oldWidget.initialOrder, widget.initialOrder)) {
-      _order = widget.initialOrder;
-      _offers = const [];
-      _driver = null;
-      _deliveryCode = null;
-      _readFailure = null;
-      unawaited(_loadSupportingData());
+      controller.replaceOrder(widget.initialOrder);
     }
-  }
-
-  void _reconcilerChanged() {
-    if (mounted) setState(() {});
   }
 
   @override
   void dispose() {
-    _reconciler.removeListener(_reconcilerChanged);
-    _reconciler.dispose();
+    controller.dispose();
     _cancellationReason.dispose();
     super.dispose();
   }
 
-  Future<void> _loadSupportingData() async {
-    final generation = ++_supportingDataGeneration;
-    // Expiry is checked by the active-order read and the one-shot countdown.
-    // Repeated server snapshots must not create a local-clock retry loop.
-    if (_order.status == OrderStatus.bidding) {
-      await _loadOffers(generation);
-    } else if (_order.driverId != null) {
-      await _loadDriver(generation);
-    }
-  }
-
-  int _supportingDataGeneration = 0;
-
-  Future<void> _loadOffers([int? expectedGeneration]) async {
-    final generation = expectedGeneration ?? ++_supportingDataGeneration;
-    try {
-      final offers = await ref.read(orderServiceProvider).loadOffers(_order.id);
-      if (mounted &&
-          generation == _supportingDataGeneration &&
-          _order.status == OrderStatus.bidding) {
-        setState(() {
-          _offers = offers;
-          _readFailure = null;
-        });
-      }
-    } catch (error) {
-      if (mounted &&
-          generation == _supportingDataGeneration &&
-          _order.status == OrderStatus.bidding) {
-        setState(() => _readFailure = classifyReadError(error));
-      }
-    }
-  }
-
-  Future<void> _loadDriver([int? expectedGeneration]) async {
-    final generation = expectedGeneration ?? ++_supportingDataGeneration;
-    try {
-      final service = ref.read(orderServiceProvider);
-      final shouldLoadCode =
-          _order.service == ServiceType.delivery &&
-          !isTerminalOrder(_order.status);
-      final results = await Future.wait<Object?>([
-        service.loadAssignedDriver(_order.id),
-        shouldLoadCode
-            ? service.loadDeliveryConfirmationCode(_order.id)
-            : Future<String?>.value(null),
-      ]);
-      if (mounted &&
-          generation == _supportingDataGeneration &&
-          !isTerminalOrder(_order.status) &&
-          _order.status != OrderStatus.bidding &&
-          _order.driverId != null) {
-        setState(() {
-          _driver = results[0] as DriverSummary?;
-          _deliveryCode = results[1] as String?;
-          _readFailure = null;
-        });
-      }
-    } catch (error) {
-      if (mounted &&
-          generation == _supportingDataGeneration &&
-          !isTerminalOrder(_order.status) &&
-          _order.status != OrderStatus.bidding &&
-          _order.driverId != null) {
-        setState(() => _readFailure = classifyReadError(error));
-      }
-    }
-  }
-
-  Future<void> _refresh({bool expireElapsed = false}) async {
-    if (_refreshing) return;
-    final generation = ++_supportingDataGeneration;
-    var stateLoaded = false;
-    setState(() {
-      _refreshing = true;
-      _readFailure = null;
-      _actionMessage = null;
-    });
-    try {
-      final service = ref.read(orderServiceProvider);
-      var latest = await service.loadOrder(_order.id);
-      if (!mounted || generation != _supportingDataGeneration) return;
-      if ((expireElapsed || latest.biddingElapsed()) &&
-          latest.biddingElapsed()) {
-        latest = await service.expireElapsedOrder(latest);
-      }
-      if (!mounted || generation != _supportingDataGeneration) return;
-      // The authoritative state must survive failures in optional detail reads.
-      setState(() {
-        if (isTerminalOrder(latest.status) ||
-            latest.status == OrderStatus.bidding ||
-            latest.driverId != _order.driverId) {
-          _driver = null;
-          _deliveryCode = null;
-        }
-        _order = latest;
-        _offers = const [];
-        _showCancellation = false;
-      });
-      stateLoaded = true;
-      List<DriverOffer> offers = const [];
-      DriverSummary? driver = _driver;
-      String? deliveryCode = _deliveryCode;
-      if (latest.status == OrderStatus.bidding) {
-        offers = await service.loadOffers(latest.id);
-      } else if (!isTerminalOrder(latest.status) &&
-          latest.driverId != null &&
-          driver == null) {
-        driver = await service.loadAssignedDriver(latest.id);
-      }
-      if (!mounted || generation != _supportingDataGeneration) return;
-      if (latest.service == ServiceType.delivery &&
-          latest.driverId != null &&
-          !isTerminalOrder(latest.status)) {
-        deliveryCode = await service.loadDeliveryConfirmationCode(latest.id);
-      } else {
-        deliveryCode = null;
-      }
-      if (!mounted || generation != _supportingDataGeneration) return;
-      setState(() {
-        _offers = offers;
-        _driver = driver;
-        _deliveryCode = deliveryCode;
-        _showCancellation = false;
-      });
-    } catch (error) {
-      if (mounted && generation == _supportingDataGeneration) {
-        setState(() => _readFailure = classifyReadError(error));
-      }
-    } finally {
-      if (mounted) {
-        setState(() => _refreshing = false);
-        if (stateLoaded && generation == _supportingDataGeneration) {
-          ref.invalidate(activeOrderProvider);
-          if (isTerminalOrder(_order.status)) {
-            ref.invalidate(orderHistoryProvider);
-            ref.invalidate(orderHistoryPageProvider);
-          }
-        }
-      }
-    }
-  }
-
-  Future<void> _accept(DriverOffer offer) async {
-    if (_actionsBlocked) return;
-    _supportingDataGeneration++;
-    setState(() {
-      _actionMessage = null;
-      _readFailure = null;
-    });
-    CustomerOrder? confirmed;
-    final service = ref.read(orderServiceProvider);
-    await _reconciler.run(
-      mutate: () async {
-        confirmed = await service.acceptOffer(_order, offer.id);
-        _order = confirmed!;
-        _driver = offer.toSummary();
-        _offers = const [];
-      },
-      refresh: () async {
-        if (confirmed != null) return true;
-        final latest = await service.loadOrder(_order.id);
-        _order = latest;
-        if (latest.driverId != null) {
-          _driver = await service.loadAssignedDriver(latest.id);
-          _deliveryCode = latest.service == ServiceType.delivery
-              ? await service.loadDeliveryConfirmationCode(latest.id)
-              : null;
-        }
-        return latest.status != OrderStatus.bidding;
-      },
-      revalidateAuth: ref.read(authServiceProvider).revalidateSession,
-    );
-    if (!mounted) return;
-    if (_reconciler.outcome == MutationOutcome.businessFailure) {
-      setState(
-        () => _actionMessage = customerMutationMessage(_reconciler.error),
-      );
-      await _loadOffers();
-    } else if (_order.status != OrderStatus.bidding) {
-      setState(() {});
-      ref.invalidate(activeOrderProvider);
-      await _loadDriver();
-    }
-  }
-
-  Future<void> _cancel() async {
-    if (_actionsBlocked || !customerCanCancel(_order.status)) return;
-    _supportingDataGeneration++;
-    final reason = _cancellationReason.text.trim();
-    if (cancellationReasonRequired(_order.status) && reason.isEmpty) {
-      setState(() => _actionMessage = 'سبب الإلغاء مطلوب في هذه المرحلة.');
-      return;
-    }
-    setState(() {
-      _actionMessage = null;
-      _readFailure = null;
-    });
-    CustomerOrder? confirmed;
-    final service = ref.read(orderServiceProvider);
-    await _reconciler.run(
-      mutate: () async {
-        confirmed = await service.cancelOrder(
-          _order,
-          reason.isEmpty ? null : reason,
-        );
-        _order = confirmed!;
-        _offers = const [];
-      },
-      refresh: () async {
-        if (confirmed != null) return true;
-        final latest = await service.loadOrder(_order.id);
-        _order = latest;
-        return latest.status == OrderStatus.cancelled;
-      },
-      revalidateAuth: ref.read(authServiceProvider).revalidateSession,
-    );
-    if (!mounted) return;
-    if (_reconciler.outcome == MutationOutcome.businessFailure) {
-      setState(
-        () => _actionMessage = customerMutationMessage(_reconciler.error),
-      );
-    } else if (_order.status == OrderStatus.cancelled) {
-      setState(() => _showCancellation = false);
-      ref.invalidate(activeOrderProvider);
-      ref.invalidate(orderHistoryProvider);
-      ref.invalidate(orderHistoryPageProvider);
-    }
-  }
-
-  Future<void> _retryMutationRead() async {
-    await _reconciler.retryRead();
-    if (mounted) {
-      // The read completed but proved that the write was not visible. Only
-      // this explicit user action unlocks a fresh attempt; no write is replayed.
-      if (_reconciler.phase == RecoveryPhase.unavailable &&
-          _reconciler.readError == null) {
-        _reconciler.resetForSessionChange();
-        await _loadSupportingData();
-      }
-      setState(() {});
-      if (_order.status != OrderStatus.bidding) {
-        ref.invalidate(activeOrderProvider);
-      }
-    }
-  }
-
   void _bookAgain() {
-    final draft = _order.bookAgainDraft();
+    final draft = controller._order.bookAgainDraft();
     ref.invalidate(activeOrderProvider);
     context.push(
       '/book/${draft.service == ServiceType.ride ? 'ride' : 'delivery'}',
@@ -336,16 +73,16 @@ class _OrderStatusPageState extends ConsumerState<OrderStatusPage> {
 
   @override
   Widget build(BuildContext context) {
-    final terminal = isTerminalOrder(_order.status);
-    final bidding = _order.status == OrderStatus.bidding;
+    final terminal = isTerminalOrder(controller._order.status);
+    final bidding = controller._order.status == OrderStatus.bidding;
     return Scaffold(
       appBar: AppTopBar(
         title: bidding ? 'العروض' : 'حالة الطلب',
         actions: [
           IconButton(
             tooltip: 'تحديث الحالة',
-            onPressed: _actionsBlocked ? null : _refresh,
-            icon: _refreshing
+            onPressed: controller._actionsBlocked ? null : controller._refresh,
+            icon: controller._refreshing
                 ? const SizedBox.square(
                     dimension: 20,
                     child: CircularProgressIndicator(strokeWidth: 2),
@@ -365,17 +102,17 @@ class _OrderStatusPageState extends ConsumerState<OrderStatusPage> {
           children: [
             Row(
               children: [
-                ServiceTypeBadge(code: _order.service.databaseValue),
+                ServiceTypeBadge(code: controller._order.service.databaseValue),
                 const Spacer(),
                 StatusBadge(
-                  label: orderStatusLabel(_order.status),
-                  color: orderStatusColor(context, _order.status),
+                  label: orderStatusLabel(controller._order.status),
+                  color: orderStatusColor(context, controller._order.status),
                 ),
               ],
             ),
             const SizedBox(height: BikoSpace.md),
             if (terminal)
-              _TerminalSummary(order: _order)
+              _TerminalSummary(order: controller._order)
             else
               Card(
                 color: bidding ? UserColors.primarySoft : null,
@@ -387,13 +124,13 @@ class _OrderStatusPageState extends ConsumerState<OrderStatusPage> {
                       Text(
                         bidding
                             ? 'نبحث عن عروض السائقين'
-                            : _activeOrderHeading(_order),
+                            : _activeOrderHeading(controller._order),
                         style: Theme.of(context).textTheme.titleMedium,
                       ),
                       const SizedBox(height: BikoSpace.md),
                       RouteSummary(
-                        pickupAddress: _order.pickup.displayAddress,
-                        destinationAddress: _order.destination.displayAddress,
+                        pickupAddress: controller._order.pickup.displayAddress,
+                        destinationAddress: controller._order.destination.displayAddress,
                         compact: bidding,
                       ),
                       const Divider(height: BikoSpace.xl),
@@ -405,7 +142,7 @@ class _OrderStatusPageState extends ConsumerState<OrderStatusPage> {
                             ),
                           ),
                           PriceDisplay(
-                            _order.agreedPrice ?? _order.proposedPrice,
+                            controller._order.agreedPrice ?? controller._order.proposedPrice,
                           ),
                         ],
                       ),
@@ -416,57 +153,57 @@ class _OrderStatusPageState extends ConsumerState<OrderStatusPage> {
             if (bidding) ...[
               const SizedBox(height: BikoSpace.md),
               BiddingCountdown(
-                expiresAt: _order.biddingExpiresAt!,
-                onElapsed: () => _refresh(expireElapsed: true),
+                expiresAt: controller._order.biddingExpiresAt!,
+                onElapsed: () => controller._refresh(expireElapsed: true),
               ),
               const SizedBox(height: BikoSpace.md),
               Row(
                 children: [
                   Expanded(
                     child: Text(
-                      'عروض السائقين (${_offers.length})',
+                      'عروض السائقين (${controller._offers.length})',
                       style: Theme.of(context).textTheme.titleLarge,
                     ),
                   ),
                   TextButton(
-                    onPressed: _actionsBlocked ? null : _refresh,
+                    onPressed: controller._actionsBlocked ? null : controller._refresh,
                     child: const Text('تحديث'),
                   ),
                 ],
               ),
               const SizedBox(height: BikoSpace.sm),
               DriverOffersSection(
-                offers: _offers,
-                disabled: _actionsBlocked,
-                onSelect: _accept,
+                offers: controller._offers,
+                disabled: controller._actionsBlocked,
+                onSelect: controller._accept,
               ),
             ],
-            if (!terminal && !bidding && _order.driverId != null) ...[
+            if (!terminal && !bidding && controller._order.driverId != null) ...[
               const SizedBox(height: BikoSpace.md),
               Text(
                 'تحقّق من السائق والدراجة',
                 style: Theme.of(context).textTheme.titleLarge,
               ),
               const SizedBox(height: BikoSpace.sm),
-              if (_driver == null)
+              if (controller._driver == null)
                 UserInlineMessage(
                   message:
                       'تعذر تحميل ملخص السائق الآن. حالة الطلب ما زالت محفوظة.',
                   actionLabel: 'إعادة المحاولة',
-                  onAction: _loadDriver,
+                  onAction: controller._loadDriver,
                 )
               else
-                DriverSummaryCard(driver: _driver!),
+                DriverSummaryCard(driver: controller._driver!),
               const SizedBox(height: BikoSpace.sm),
-              CustomerOrderContactActions(order: _order),
+              CustomerOrderContactActions(order: controller._order),
             ],
-            if (_order.service == ServiceType.delivery &&
-                !isTerminalOrder(_order.status) &&
-                _deliveryCode != null) ...[
+            if (controller._order.service == ServiceType.delivery &&
+                !isTerminalOrder(controller._order.status) &&
+                controller._deliveryCode != null) ...[
               const SizedBox(height: BikoSpace.sm),
-              DeliveryConfirmationCodeCard(code: _deliveryCode!),
+              DeliveryConfirmationCodeCard(code: controller._deliveryCode!),
             ],
-            if (!terminal && !bidding && _order.driverId != null) ...[
+            if (!terminal && !bidding && controller._order.driverId != null) ...[
               const SizedBox(height: BikoSpace.md),
               Text(
                 'موقع السائق ووقت الوصول',
@@ -474,64 +211,64 @@ class _OrderStatusPageState extends ConsumerState<OrderStatusPage> {
               ),
               const SizedBox(height: BikoSpace.sm),
               AssignedDriverTrackingCard(
-                order: _order,
+                order: controller._order,
                 service: ref.read(orderTrackingServiceProvider),
               ),
             ],
-            if (_readFailure != null) ...[
+            if (controller._readFailure != null) ...[
               const SizedBox(height: BikoSpace.md),
               UserInlineMessage(
-                message: _readFailure!.message,
+                message: controller._readFailure!.message,
                 actionLabel: 'إعادة المحاولة',
-                onAction: _refresh,
+                onAction: controller._refresh,
                 icon: Icons.cloud_off_outlined,
               ),
             ],
-            if (_actionMessage != null) ...[
+            if (controller._actionMessage != null) ...[
               const SizedBox(height: BikoSpace.md),
               UserInlineMessage(
-                message: _actionMessage!,
+                message: controller._actionMessage!,
                 icon: Icons.info_outline_rounded,
               ),
             ],
-            if (_reconciler.phase != RecoveryPhase.idle) ...[
+            if (controller._reconciler.phase != RecoveryPhase.idle) ...[
               const SizedBox(height: BikoSpace.md),
               ConnectionStateView(
-                phase: _reconciler.phase,
-                onRetry: _reconciler.phase == RecoveryPhase.unavailable
-                    ? _retryMutationRead
+                phase: controller._reconciler.phase,
+                onRetry: controller._reconciler.phase == RecoveryPhase.unavailable
+                    ? controller._retryMutationRead
                     : null,
               ),
             ],
-            if (customerCanCancel(_order.status) && !_showCancellation) ...[
+            if (customerCanCancel(controller._order.status) && !controller._showCancellation) ...[
               const SizedBox(height: BikoSpace.lg),
               OutlinedButton.icon(
                 key: const Key('show-cancellation'),
-                onPressed: _actionsBlocked
+                onPressed: controller._actionsBlocked
                     ? null
-                    : () => setState(() => _showCancellation = true),
+                    : () => setState(() => controller._showCancellation = true),
                 icon: const Icon(Icons.close_rounded),
                 label: const Text('إلغاء الطلب'),
               ),
             ],
-            if (_showCancellation) ...[
+            if (controller._showCancellation) ...[
               const SizedBox(height: BikoSpace.section),
               CancellationPanel(
                 reasonController: _cancellationReason,
-                reasonRequired: cancellationReasonRequired(_order.status),
+                reasonRequired: cancellationReasonRequired(controller._order.status),
                 isLate: const {
                   OrderStatus.driverOnWay,
                   OrderStatus.driverArrived,
-                }.contains(_order.status),
-                busy: _actionsBlocked,
-                onConfirm: _cancel,
-                onBack: () => setState(() => _showCancellation = false),
+                }.contains(controller._order.status),
+                busy: controller._actionsBlocked,
+                onConfirm: () => controller._cancel(_cancellationReason.text),
+                onBack: () => setState(() => controller._showCancellation = false),
               ),
             ],
-            if (_order.status == OrderStatus.inProgress) ...[
+            if (controller._order.status == OrderStatus.inProgress) ...[
               const SizedBox(height: BikoSpace.section),
               UserInlineMessage(
-                message: _order.service == ServiceType.delivery
+                message: controller._order.service == ServiceType.delivery
                     ? 'بدأ التوصيل. الإلغاء المباشر غير متاح، وتحتاج الحالات الطارئة إلى الدعم.'
                     : 'بدأت الرحلة. الإلغاء المباشر غير متاح، وتحتاج الحالات الطارئة إلى الدعم.',
                 icon: Icons.support_agent_rounded,
@@ -540,7 +277,7 @@ class _OrderStatusPageState extends ConsumerState<OrderStatusPage> {
             if (terminal) ...[
               const SizedBox(height: BikoSpace.lg),
               TerminalActions(
-                order: _order,
+                order: controller._order,
                 onBookAgain: _bookAgain,
                 onHome: _returnHome,
               ),
@@ -619,3 +356,4 @@ class _TerminalSummary extends StatelessWidget {
     );
   }
 }
+

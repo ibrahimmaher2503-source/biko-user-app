@@ -125,3 +125,11 @@ Blockers:
 Next:
 - ...
 ```
+
+## Reuse and architecture
+
+Before coding, search this repository, biko-shared, the installed SDKs and framework APIs. Evaluate maintained packages before adding custom infrastructure. For dependencies record compatibility, size, license, maintenance, cost, testability and why existing tools are insufficient.
+
+Keep business decisions in controllers, policies and narrow repositories. Prefer composition and inject replaceable external boundaries. Preserve backend authority, failure semantics and caller-specific validation. Do not duplicate shared contracts or vendor app_core. Require behavior tests for changes at service boundaries. Run python tools/architecture.py from the repository root and the affected test suite. Review duplicate findings before changing the baseline.
+
+Report reused components and libraries, dependency decisions, custom code rationale, duplication removed, architectural impact and verification limits.

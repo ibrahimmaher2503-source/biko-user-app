@@ -3,7 +3,33 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:user_app/features/orders/order_models.dart';
 import 'package:user_app/features/orders/order_rules.dart';
 
-class OrderService {
+abstract interface class BookingRepository {
+  Future<CustomerOrder?> findByCreationIntent(String intentId);
+  Future<CustomerOrder> createOrder(OrderDraft draft, String intentId);
+  Future<RouteQuote> createRouteQuote(
+    ServiceType service,
+    LocationSelection pickup,
+    LocationSelection destination,
+  );
+}
+
+abstract interface class OrderStatusRepository {
+  Future<CustomerOrder> loadOrder(String orderId);
+  Future<List<DriverOffer>> loadOffers(String orderId);
+  Future<DriverSummary?> loadAssignedDriver(String orderId);
+  Future<String?> loadDeliveryConfirmationCode(String orderId);
+  Future<CustomerOrder> acceptOffer(
+    CustomerOrder current,
+    String offerId,
+  );
+  Future<CustomerOrder> cancelOrder(
+    CustomerOrder current,
+    String? reason,
+  );
+  Future<CustomerOrder> expireElapsedOrder(CustomerOrder current);
+}
+
+class OrderService implements BookingRepository, OrderStatusRepository {
   OrderService(this._client);
 
   final SupabaseClient _client;
@@ -73,6 +99,7 @@ class OrderService {
     }
   }
 
+  @override
   Future<CustomerOrder> loadOrder(String orderId) async {
     try {
       final data = await _client
@@ -89,6 +116,7 @@ class OrderService {
     }
   }
 
+  @override
   Future<CustomerOrder?> findByCreationIntent(String intentId) async {
     try {
       final data = await _client
@@ -142,6 +170,7 @@ class OrderService {
     }
   }
 
+  @override
   Future<List<DriverOffer>> loadOffers(String orderId) async {
     try {
       final data = await _client
@@ -155,6 +184,7 @@ class OrderService {
     }
   }
 
+  @override
   Future<DriverSummary?> loadAssignedDriver(String orderId) async {
     try {
       final data = await _client
@@ -167,6 +197,7 @@ class OrderService {
     }
   }
 
+  @override
   Future<String?> loadDeliveryConfirmationCode(String orderId) async {
     try {
       final data = await _client
@@ -182,6 +213,7 @@ class OrderService {
     }
   }
 
+  @override
   Future<CustomerOrder> createOrder(OrderDraft draft, String intentId) async {
     final quote = draft.routeQuote;
     if (quote == null) {
@@ -214,6 +246,7 @@ class OrderService {
     );
   }
 
+  @override
   Future<RouteQuote> createRouteQuote(
     ServiceType service,
     LocationSelection pickup,
@@ -253,6 +286,7 @@ class OrderService {
     }
   }
 
+  @override
   Future<CustomerOrder> acceptOffer(
     CustomerOrder current,
     String offerId,
@@ -268,6 +302,7 @@ class OrderService {
     );
   }
 
+  @override
   Future<CustomerOrder> cancelOrder(
     CustomerOrder current,
     String? reason,
@@ -283,6 +318,7 @@ class OrderService {
     );
   }
 
+  @override
   Future<CustomerOrder> expireElapsedOrder(CustomerOrder current) async {
     final data = await _client
         .rpc('expire_customer_order', params: {'p_order_id': current.id})

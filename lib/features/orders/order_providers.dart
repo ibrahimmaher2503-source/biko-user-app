@@ -25,3 +25,10 @@ final orderDetailsProvider = FutureProvider.autoDispose
     .family<CustomerOrder, String>((ref, orderId) {
       return ref.watch(orderServiceProvider).loadOrder(orderId);
     });
+
+final bookingRepositoryProvider = Provider<BookingRepository>(
+  (ref) => ref.watch(orderServiceProvider),
+);
+final orderStatusRepositoryProvider = Provider<OrderStatusRepository>(
+  (ref) => ref.watch(orderServiceProvider),
+);
