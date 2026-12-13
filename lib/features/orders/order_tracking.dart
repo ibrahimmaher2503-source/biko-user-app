@@ -155,8 +155,9 @@ class _AssignedDriverTrackingCardState extends State<AssignedDriverTrackingCard>
     if (!mounted ||
         !_foreground ||
         _channel != null ||
-        !_requestGuard.isCurrent(generation))
+        !_requestGuard.isCurrent(generation)) {
       return;
+    }
     if (widget.service.client.auth.currentSession == null) {
       if (mounted) setState(() => _loading = false);
       return;
@@ -214,8 +215,9 @@ class _AssignedDriverTrackingCardState extends State<AssignedDriverTrackingCard>
           !_foreground ||
           !_requestGuard.isCurrent(generation) ||
           sequence != _loadSequence ||
-          widget.service.client.auth.currentUser?.id != _sessionUserId)
+          widget.service.client.auth.currentUser?.id != _sessionUserId) {
         return;
+      }
       setState(() {
         _tracking = tracking;
         _loading = false;
@@ -236,8 +238,9 @@ class _AssignedDriverTrackingCardState extends State<AssignedDriverTrackingCard>
             _requestGuard.isCurrent(generation) &&
             sequence == _loadSequence &&
             widget.service.client.auth.currentUser?.id == _sessionUserId &&
-            eta != null)
+            eta != null) {
           setState(() => _tracking = eta);
+        }
       }
     } catch (_) {
       if (mounted &&
@@ -269,11 +272,12 @@ class _AssignedDriverTrackingCardState extends State<AssignedDriverTrackingCard>
   @override
   Widget build(BuildContext context) {
     final tracking = _tracking;
-    if (_loading)
+    if (_loading) {
       return const SizedBox(
         height: 72,
         child: Center(child: CircularProgressIndicator()),
       );
+    }
     if (tracking == null || isTrackingStale(tracking)) {
       return const _TrackingMessage(
         'موقع السائق غير متاح الآن. سنحدّث الخريطة عند وصول موقع جديد.',

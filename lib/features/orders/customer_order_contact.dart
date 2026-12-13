@@ -161,8 +161,9 @@ class _CustomerOrderContactActionsState
                   .auth
                   .currentUser
                   ?.id !=
-              userId)
+              userId) {
         return;
+      }
       if (phone == null) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('وسيلة الاتصال لم تعد متاحة الآن.')),

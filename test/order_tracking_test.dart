@@ -124,10 +124,3 @@ CustomerOrder _order(String id) => CustomerOrder(
   createdAt: DateTime.utc(2026),
   driverId: 'driver',
 );
-
-OrderTracking _tracking() => OrderTracking.fromJson({
-  'latitude': 30,
-  'longitude': 31,
-  'driver_location_updated_at': DateTime.now().toUtc().toIso8601String(),
-  'is_stale': false,
-});
