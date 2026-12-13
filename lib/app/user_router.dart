@@ -69,8 +69,9 @@ class _BookingEntry extends ConsumerWidget {
       ),
     );
     final type = service;
-    if (type == null || (draft != null && draft!.service != type))
+    if (type == null || (draft != null && draft!.service != type)) {
       return notice('رابط الحجز غير صالح.');
+    }
     final check = bookingAllowedProvider(type);
     return ref
         .watch(check)
