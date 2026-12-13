@@ -174,6 +174,14 @@ class _UserAppState extends ConsumerState<UserApp> with WidgetsBindingObserver {
   Future<void> _openNotification(OperationalNotification event) async {
     if (!_routeEvents.take(event.id) || _auth?.isSignedIn != true) return;
     final orderId = event.orderId;
+    if (event.type == 'TRIP_MESSAGE' && orderId != null) {
+      final link = '/trip-chat/$orderId';
+      if (_router?.routeInformationProvider.value.uri.path != link) {
+        unawaited(_router?.push<void>(link));
+      }
+      return;
+    }
+
     if (orderId == null) {
       _router?.go('/home');
       return;

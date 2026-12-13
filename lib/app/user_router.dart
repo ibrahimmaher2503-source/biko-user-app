@@ -20,6 +20,11 @@ GoRouter createUserRouter({
     homeBuilder: (_) => const UserRootPage(),
     authenticatedRoutes: [
       GoRoute(
+        path: '/trip-chat/:id',
+        builder: (context, state) =>
+            TripRoomPage(orderId: state.pathParameters['id']!),
+      ),
+      GoRoute(
         path: '/orders/:id',
         builder: (context, state) =>
             OrderDetailsPage(orderId: state.pathParameters['id']!),
