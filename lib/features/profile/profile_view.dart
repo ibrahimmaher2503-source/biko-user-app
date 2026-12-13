@@ -153,7 +153,7 @@ class _ProfileViewState extends ConsumerState<ProfileView> {
         ),
         const SizedBox(height: BikoSpace.lg),
         const SafeSignOutButton(),
-        const AccountActions(),
+        const Card(child: AccountActions()),
       ],
     );
   }

@@ -153,6 +153,58 @@ SupabaseClient testClient() => SupabaseClient(
 );
 
 void main() {
+  testWidgets(
+    'delivery validates offscreen fields and submits Arabic numbers exactly once',
+    (tester) async {
+      final service = _CashDelivery();
+      final auth = AuthService(testClient());
+      addTearDown(auth.dispose);
+      CustomerOrder? created;
+      await tester.pumpWidget(
+        testApp(
+          CreateOrderPage(
+            service: ServiceType.delivery,
+            prefill: OrderDraft(
+              service: ServiceType.delivery,
+              pickup: developmentLocations.first,
+              destination: developmentLocations[1],
+              proposedPrice: 0,
+            ),
+            onCreated: (value) => created = value,
+          ),
+          overrides: [
+            orderServiceProvider.overrideWithValue(service),
+            authServiceProvider.overrideWithValue(auth),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+      final send = find.byKey(const Key('create-order'));
+      await tester.tap(send);
+      await tester.pumpAndSettle();
+      expect(service.createCalls, 0);
+      expect(find.text('اسم المستلم مطلوب.'), findsOneWidget);
+      for (final entry in {
+        'recipient-name': 'مستلم',
+        'recipient-phone': '01000000000',
+        'parcel-weight': '٨',
+        'declared-value': '٣٠٠٠',
+        'proposed-price': '٧٠',
+      }.entries) {
+        final field = find.byKey(Key(entry.key));
+        await tester.ensureVisible(field);
+        await tester.enterText(field, entry.value);
+      }
+      await tester.tap(send);
+      await tester.pumpAndSettle();
+      expect(service.createCalls, 1);
+      expect(service.submitted?.delivery?.parcelWeightKg, 8);
+      expect(service.submitted?.delivery?.declaredValue, 3000);
+      expect(service.submitted?.proposedPrice, 70);
+      expect(created?.service, ServiceType.delivery);
+    },
+  );
+
   testWidgets('shows the safe setup state without credentials', (tester) async {
     await tester.pumpWidget(
       const ProviderScope(child: UserApp(configured: false)),
@@ -593,4 +645,14 @@ void main() {
     expect(find.text('customer@example.com'), findsOneWidget);
     expect(find.text('تسجيل الخروج'), findsOneWidget);
   });
+}
+
+class _CashDelivery extends FakeOrderService {
+  OrderDraft? submitted;
+  @override
+  Future<CustomerOrder> createOrder(OrderDraft draft, String intentId) async {
+    createCalls++;
+    submitted = draft;
+    return testOrder(service: draft.service, delivery: draft.delivery);
+  }
 }
