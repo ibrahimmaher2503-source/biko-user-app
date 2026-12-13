@@ -172,7 +172,12 @@ void main() {
           onHistory: () {},
           onBookAgain: (_) {},
         ),
-        overrides: [orderHistoryProvider.overrideWith((_) async => const [])],
+        overrides: [
+          serviceLoaderProvider.overrideWithValue(
+            () async => ServiceType.values.toSet(),
+          ),
+          orderHistoryProvider.overrideWith((_) async => const []),
+        ],
       ),
     );
     await tester.pumpAndSettle();

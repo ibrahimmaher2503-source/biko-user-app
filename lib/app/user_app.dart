@@ -57,6 +57,7 @@ class _UserAppState extends ConsumerState<UserApp> with WidgetsBindingObserver {
           ..invalidate(activeOrderProvider)
           ..invalidate(orderHistoryProvider)
           ..invalidate(orderHistoryPageProvider)
+          ..invalidate(homeServicesProvider)
           ..invalidate(profileProvider);
         if (nextId == null) {
           unawaited(_operations!.stop());
@@ -209,6 +210,7 @@ class _UserAppState extends ConsumerState<UserApp> with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed && widget.configured) {
       ref
+        ..invalidate(homeServicesProvider)
         ..invalidate(activeOrderProvider)
         ..invalidate(orderHistoryProvider)
         ..invalidate(orderHistoryPageProvider);

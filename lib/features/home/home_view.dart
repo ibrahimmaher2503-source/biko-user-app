@@ -33,6 +33,12 @@ class _HomeViewState extends ConsumerState<HomeView> {
   LocationSelection? _pickup;
   LocationSelection? _destination;
 
+  Widget _serviceNotice(String message) => UserInlineMessage(
+    message: message,
+    actionLabel: 'إعادة المحاولة',
+    onAction: () => ref.invalidate(homeServicesProvider),
+  );
+
   Future<void> _selectLocation(bool pickup) async {
     final selection = await pickMapLocation(
       context,
@@ -83,6 +89,7 @@ class _HomeViewState extends ConsumerState<HomeView> {
     final history = ref.watch(orderHistoryProvider);
     return RefreshIndicator(
       onRefresh: () async {
+        ref.invalidate(homeServicesProvider);
         ref.invalidate(activeOrderProvider);
         ref.invalidate(orderHistoryProvider);
         ref.invalidate(orderHistoryPageProvider);
@@ -152,31 +159,47 @@ class _HomeViewState extends ConsumerState<HomeView> {
           const SizedBox(height: BikoSpace.md),
           Text('احجز الآن', style: Theme.of(context).textTheme.titleLarge),
           const SizedBox(height: BikoSpace.sm),
-          Row(
-            children: [
-              Expanded(
-                child: _ServiceOption(
-                  key: const Key('ride-service'),
-                  icon: Icons.two_wheeler_rounded,
-                  title: 'رحلة',
-                  description: 'راكب واحد',
-                  color: UserColors.primary,
-                  onTap: () => _start(ServiceType.ride, widget.onRide),
-                ),
+          ref
+              .watch(homeServicesProvider)
+              .when(
+                skipLoadingOnRefresh: false,
+                loading: () => const LinearProgressIndicator(),
+                error: (_, _) => _serviceNotice('تعذر تحميل الخدمات.'),
+                data: (enabled) => enabled.isEmpty
+                    ? _serviceNotice('لا توجد خدمات متاحة حاليًا.')
+                    : Row(
+                        children: [
+                          if (enabled.contains(ServiceType.ride))
+                            Expanded(
+                              child: _ServiceOption(
+                                key: const Key('ride-service'),
+                                icon: Icons.two_wheeler_rounded,
+                                title: 'رحلة',
+                                description: 'راكب واحد',
+                                color: UserColors.primary,
+                                onTap: () =>
+                                    _start(ServiceType.ride, widget.onRide),
+                              ),
+                            ),
+                          if (enabled.length > 1)
+                            const SizedBox(width: BikoSpace.gap),
+                          if (enabled.contains(ServiceType.delivery))
+                            Expanded(
+                              child: _ServiceOption(
+                                key: const Key('delivery-service'),
+                                icon: Icons.inventory_2_outlined,
+                                title: 'توصيل',
+                                description: 'طرد حتى 8 كجم',
+                                color: UserColors.warning,
+                                onTap: () => _start(
+                                  ServiceType.delivery,
+                                  widget.onDelivery,
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
               ),
-              const SizedBox(width: BikoSpace.gap),
-              Expanded(
-                child: _ServiceOption(
-                  key: const Key('delivery-service'),
-                  icon: Icons.inventory_2_outlined,
-                  title: 'توصيل',
-                  description: 'طرد حتى 8 كجم',
-                  color: UserColors.warning,
-                  onTap: () => _start(ServiceType.delivery, widget.onDelivery),
-                ),
-              ),
-            ],
-          ),
           const SizedBox(height: BikoSpace.lg),
           Row(
             children: [

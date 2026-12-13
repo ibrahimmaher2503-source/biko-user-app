@@ -74,6 +74,9 @@ void main() {
     ProviderScope(
       overrides: [
         authServiceProvider.overrideWithValue(AuthService(_previewClient())),
+        serviceLoaderProvider.overrideWithValue(
+          () async => ServiceType.values.toSet(),
+        ),
         orderServiceProvider.overrideWithValue(service),
         mapGatewayProvider.overrideWithValue(_PreviewMapGateway()),
         profileProvider.overrideWith(

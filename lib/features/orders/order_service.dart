@@ -27,7 +27,18 @@ class OrderService implements BookingRepository, OrderStatusRepository {
   OrderService(this._client);
 
   final SupabaseClient _client;
-  final Map<ServiceType, String> _serviceIds = {};
+  Future<Set<ServiceType>> enabledServices() async {
+    final rows = await _client
+        .from('service_types')
+        .select('code')
+        .eq('is_enabled', true)
+        .timeout(recoveryReadTimeout);
+    final codes = rows.map((row) => row['code']).toSet();
+    return ServiceType.values
+        .where((type) => codes.contains(type.databaseValue))
+        .toSet();
+  }
+
   static const _historyPageSize = 30;
 
   static const orderColumns = '''
@@ -323,8 +334,6 @@ class OrderService implements BookingRepository, OrderStatusRepository {
   }
 
   Future<String> _serviceTypeId(ServiceType service) async {
-    final cached = _serviceIds[service];
-    if (cached != null) return cached;
     final data = await _client
         .from('service_types')
         .select('id')
@@ -332,9 +341,7 @@ class OrderService implements BookingRepository, OrderStatusRepository {
         .eq('is_enabled', true)
         .single()
         .timeout(recoveryReadTimeout);
-    final id = data['id'] as String;
-    _serviceIds[service] = id;
-    return id;
+    return data['id'] as String;
   }
 }
 

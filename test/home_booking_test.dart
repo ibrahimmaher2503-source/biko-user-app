@@ -10,6 +10,34 @@ import 'package:user_app/features/orders/order_providers.dart';
 import 'widget_test.dart' show FakeOrderService, testApp;
 
 void main() {
+  testWidgets('No service falls back to Ride, retry restores delivery only', (
+    tester,
+  ) async {
+    var loads = 0;
+    await tester.pumpWidget(
+      testApp(
+        HomeView(
+          onRide: () {},
+          onDelivery: () {},
+          onHistory: () {},
+          onBookAgain: (_) {},
+        ),
+        overrides: [
+          serviceLoaderProvider.overrideWithValue(
+            () async => ++loads == 1 ? <ServiceType>{} : {ServiceType.delivery},
+          ),
+          orderHistoryProvider.overrideWith((_) async => const []),
+        ],
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('ride-service')), findsNothing);
+    expect(find.byKey(const Key('delivery-service')), findsNothing);
+    await tester.tap(find.text('إعادة المحاولة'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('ride-service')), findsNothing);
+    expect(find.byKey(const Key('delivery-service')), findsOneWidget);
+  });
   testWidgets('Home keeps real location entry separate from service fallback', (
     tester,
   ) async {
@@ -22,10 +50,16 @@ void main() {
           onHistory: () {},
           onBookAgain: (_) {},
         ),
-        overrides: [orderHistoryProvider.overrideWith((_) async => const [])],
+        overrides: [
+          serviceLoaderProvider.overrideWithValue(
+            () async => ServiceType.values.toSet(),
+          ),
+          orderHistoryProvider.overrideWith((_) async => const []),
+        ],
       ),
     );
 
+    await tester.pumpAndSettle();
     expect(find.byKey(const Key('home-pickup-location')), findsOneWidget);
     expect(find.byKey(const Key('home-destination-location')), findsOneWidget);
     await tester.tap(find.byKey(const Key('ride-service')));
@@ -79,7 +113,12 @@ void main() {
           onBookAgain: (_) {},
           onCreateDraft: (value) => draft = value,
         ),
-        overrides: [orderHistoryProvider.overrideWith((_) async => const [])],
+        overrides: [
+          serviceLoaderProvider.overrideWithValue(
+            () async => ServiceType.values.toSet(),
+          ),
+          orderHistoryProvider.overrideWith((_) async => const []),
+        ],
       ),
     );
 

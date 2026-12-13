@@ -1,3 +1,4 @@
+import 'package:app_core/app_core.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:user_app/features/orders/order_service.dart';
@@ -32,3 +33,16 @@ final bookingRepositoryProvider = Provider<BookingRepository>(
 final orderStatusRepositoryProvider = Provider<OrderStatusRepository>(
   (ref) => ref.watch(orderServiceProvider),
 );
+
+// Recheck each new booking independently of the home screen snapshot.
+final serviceLoaderProvider = Provider<Future<Set<ServiceType>> Function()>(
+  (ref) => ref.watch(orderServiceProvider).enabledServices,
+);
+final homeServicesProvider = FutureProvider.autoDispose<Set<ServiceType>>(
+  (ref) => ref.watch(serviceLoaderProvider)(),
+);
+final bookingAllowedProvider = FutureProvider.autoDispose
+    .family<bool, ServiceType>(
+      (ref, type) async =>
+          (await ref.watch(serviceLoaderProvider)()).contains(type),
+    );

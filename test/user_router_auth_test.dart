@@ -106,6 +106,7 @@ Widget _routerApp(GoRouter router, AuthService auth) => ProviderScope(
   overrides: [
     authServiceProvider.overrideWithValue(auth),
     activeOrderProvider.overrideWith((_) async => null),
+    serviceLoaderProvider.overrideWithValue(() async => {ServiceType.delivery}),
     orderHistoryProvider.overrideWith((_) async => const []),
     profileProvider.overrideWith(
       (_) async => const CustomerProfile(
@@ -123,6 +124,35 @@ Widget _routerApp(GoRouter router, AuthService auth) => ProviderScope(
 );
 
 void main() {
+  testWidgets(
+    'Direct links reject disabled and unknown services and allow delivery',
+    (tester) async {
+      final endpoint = _AuthEndpoint();
+      await tester.runAsync(endpoint.start);
+      addTearDown(endpoint.close);
+      final router = createUserRouter(
+        authService: endpoint.auth,
+        refreshListenable: endpoint.auth,
+      );
+      addTearDown(router.dispose);
+      SharedPreferences.setMockInitialValues({'user_onboarding_seen_v1': true});
+      await tester.pumpWidget(_routerApp(router, endpoint.auth));
+      await tester.pumpAndSettle();
+      await tester.runAsync(endpoint.signIn);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('ride-service')), findsNothing);
+      expect(find.byKey(const Key('delivery-service')), findsOneWidget);
+      router.go('/book/ride');
+      await tester.pumpAndSettle();
+      expect(find.text('الخدمة غير متاحة حاليًا.'), findsOneWidget);
+      router.go('/book/unknown');
+      await tester.pumpAndSettle();
+      expect(find.text('رابط الحجز غير صالح.'), findsOneWidget);
+      router.go('/book/delivery');
+      await tester.pumpAndSettle();
+      expect(find.text('أرسل طردك بسهولة'), findsOneWidget);
+    },
+  );
   testWidgets('User router shows onboarding for a signed-out first launch', (
     tester,
   ) async {
