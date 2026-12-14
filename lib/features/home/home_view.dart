@@ -178,8 +178,9 @@ class _HomeViewState extends ConsumerState<HomeView> {
                                         _start(ServiceType.ride, widget.onRide),
                                   ),
                               ];
-                              if (!paired)
+                              if (!paired) {
                                 return Column(spacing: 10, children: options);
+                              }
                               return Row(
                                 spacing: 12,
                                 children: [
