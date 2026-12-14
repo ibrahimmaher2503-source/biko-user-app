@@ -186,12 +186,14 @@ class DriverOfferCard extends StatelessWidget {
   const DriverOfferCard({
     required this.offer,
     this.lowest = false,
+    this.showAction = true,
     this.onSelect,
     super.key,
   });
 
   final DriverOffer offer;
   final bool lowest;
+  final bool showAction;
   final VoidCallback? onSelect;
 
   @override
@@ -253,7 +255,7 @@ class DriverOfferCard extends StatelessWidget {
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
               ),
-              if (onSelect != null)
+              if (showAction)
                 Semantics(
                   label:
                       'عرض ${offer.driverFirstName} بقيمة ${formatAmount(offer.price)} جنيه',

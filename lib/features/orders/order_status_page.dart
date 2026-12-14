@@ -67,7 +67,7 @@ class _OrderStatusPageState extends ConsumerState<OrderStatusPage> {
           children: [
             Text('تأكيد العرض', style: Theme.of(sheet).textTheme.titleLarge),
             const SizedBox(height: 16),
-            DriverOfferCard(offer: offer),
+            DriverOfferCard(offer: offer, showAction: false),
             const SizedBox(height: 16),
             RouteSummary(
               pickupAddress: order.pickup.displayAddress,
