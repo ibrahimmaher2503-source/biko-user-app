@@ -59,6 +59,7 @@ class _UserAuthEntryState extends State<UserAuthEntry> {
       return EmailPasswordAuthPage(
         key: ValueKey(mode),
         appName: 'بيكو',
+        coverAsset: 'assets/biko/courier.webp',
         description: 'سجل دخولك لإدارة رحلاتك وطلبات التوصيل.',
         initialMode: mode,
       );

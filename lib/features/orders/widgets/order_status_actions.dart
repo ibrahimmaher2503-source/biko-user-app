@@ -24,7 +24,8 @@ class CancellationPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) => DecoratedBox(
     decoration: BoxDecoration(
-      color: UserColors.error.withValues(alpha: .08),
+      color: Colors.white,
+      border: Border.all(color: UserColors.error.withValues(alpha: .2)),
       borderRadius: BorderRadius.circular(BikoRadius.medium),
     ),
     child: Padding(
@@ -32,7 +33,22 @@ class CancellationPanel extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('تأكيد الإلغاء', style: Theme.of(context).textTheme.titleMedium),
+          Row(
+            children: [
+              const CircleAvatar(
+                radius: 18,
+                backgroundColor: BikoColors.primarySoft,
+                child: Icon(Icons.cancel_outlined, color: UserColors.error),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  'تأكيد الإلغاء',
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+              ),
+            ],
+          ),
           const SizedBox(height: BikoSpace.xs),
           Text(
             isLate
@@ -96,7 +112,7 @@ class TerminalActions extends StatelessWidget {
     children: [
       Card(
         color: switch (order.status) {
-          OrderStatus.completed => UserColors.success.withValues(alpha: .08),
+          OrderStatus.completed => Colors.white,
           OrderStatus.cancelled => UserColors.error.withValues(alpha: .08),
           _ => UserColors.warning.withValues(alpha: .1),
         },

@@ -53,6 +53,10 @@ void main() {
     'saved',
     'expired',
     'edit',
+    'signin',
+    'signup',
+    'cancelled',
+    'timeout',
   ]) {
     testWidgets('RTL phone preview $page', (tester) async {
       tester.view.devicePixelRatio = 1;
@@ -63,7 +67,7 @@ void main() {
       addTearDown(tester.view.reset);
 
       SharedPreferences.setMockInitialValues({
-        'user_onboarding_seen_v1': page == 'login',
+        'user_onboarding_seen_v1': ['login', 'signin', 'signup'].contains(page),
       });
       await tester.pumpWidget(
         testApp(
@@ -102,6 +106,14 @@ void main() {
                   appBar: AppTopBar(title: 'حسابي'),
                   body: ProfileView(),
                 )
+              : page == 'cancelled' || page == 'timeout'
+              ? OrderStatusPage(
+                  initialOrder: testOrder(
+                    status: page == 'cancelled'
+                        ? OrderStatus.cancelled
+                        : OrderStatus.expired,
+                  ),
+                )
               : page == 'completed'
               ? OrderStatusPage(
                   initialOrder: testOrder(status: OrderStatus.completed),
@@ -115,7 +127,7 @@ void main() {
                   appBar: AppTopBar(title: 'طلباتي'),
                   body: OrderHistoryView(),
                 )
-              : page == 'intro' || page == 'login'
+              : ['intro', 'login', 'signup', 'signin'].contains(page)
               ? const UserAuthEntry()
               : page == 'order'
               ? OrderDetailsPage(orderId: testOrder().id)
@@ -176,6 +188,12 @@ void main() {
       );
       await tester.pumpAndSettle();
 
+      if (page == 'signin' || page == 'signup') {
+        await tester.tap(
+          find.text(page == 'signin' ? 'تسجيل الدخول' : 'إنشاء حساب'),
+        );
+        await tester.pumpAndSettle();
+      }
       if (page == 'chat' || page == 'edit' || page == 'rating') {
         await tester.tap(
           page == 'chat'
