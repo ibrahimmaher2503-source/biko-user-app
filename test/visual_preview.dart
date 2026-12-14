@@ -20,7 +20,7 @@ void main() {
       await (FontLoader(font.key)..addFont(rootBundle.load(font.value))).load();
     }
   });
-  for (final page in ['home', 'intro', 'order']) {
+  for (final page in ['home', 'intro', 'order', 'both']) {
     testWidgets('RTL phone preview $page', (tester) async {
       tester.view.devicePixelRatio = 1;
       tester.view.physicalSize = const Size(390, 844);
@@ -64,7 +64,9 @@ void main() {
           overrides: [
             orderDetailsProvider.overrideWith((ref, id) async => testOrder()),
             serviceLoaderProvider.overrideWithValue(
-              () async => {ServiceType.delivery},
+              () async => page == 'both'
+                  ? ServiceType.values.toSet()
+                  : {ServiceType.delivery},
             ),
             orderHistoryProvider.overrideWith((_) async => const []),
           ],

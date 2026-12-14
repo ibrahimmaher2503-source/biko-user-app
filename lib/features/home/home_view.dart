@@ -150,23 +150,45 @@ class _HomeViewState extends ConsumerState<HomeView> {
                     ? _serviceNotice('لا توجد خدمات متاحة حاليًا.')
                     : Column(
                         children: [
-                          if (enabled.contains(ServiceType.delivery))
-                            _ServiceOption(
-                              key: const Key('delivery-service'),
-                              delivery: true,
-                              onTap: () => _start(
-                                ServiceType.delivery,
-                                widget.onDelivery,
-                              ),
-                            ),
-                          if (enabled.length > 1) const SizedBox(height: 10),
-                          if (enabled.contains(ServiceType.ride))
-                            _ServiceOption(
-                              key: const Key('ride-service'),
-                              delivery: false,
-                              onTap: () =>
-                                  _start(ServiceType.ride, widget.onRide),
-                            ),
+                          LayoutBuilder(
+                            builder: (context, bounds) {
+                              final paired =
+                                  enabled.length > 1 &&
+                                  bounds.maxWidth >= 328 &&
+                                  MediaQuery.textScalerOf(context).scale(16) <=
+                                      18;
+                              final options = <Widget>[
+                                if (enabled.contains(ServiceType.delivery))
+                                  _ServiceOption(
+                                    compact: paired,
+                                    key: const Key('delivery-service'),
+                                    delivery: true,
+                                    onTap: () => _start(
+                                      ServiceType.delivery,
+                                      widget.onDelivery,
+                                    ),
+                                  ),
+
+                                if (enabled.contains(ServiceType.ride))
+                                  _ServiceOption(
+                                    compact: paired,
+                                    key: const Key('ride-service'),
+                                    delivery: false,
+                                    onTap: () =>
+                                        _start(ServiceType.ride, widget.onRide),
+                                  ),
+                              ];
+                              if (!paired)
+                                return Column(spacing: 10, children: options);
+                              return Row(
+                                spacing: 12,
+                                children: [
+                                  for (final option in options)
+                                    Expanded(child: option),
+                                ],
+                              );
+                            },
+                          ),
                           if (enabled.contains(ServiceType.delivery)) ...[
                             const SizedBox(height: 22),
                             _Campaigns(
@@ -321,10 +343,12 @@ class _Stop extends StatelessWidget {
 
 class _ServiceOption extends StatelessWidget {
   const _ServiceOption({
+    required this.compact,
     required this.delivery,
     required this.onTap,
     super.key,
   });
+  final bool compact;
   final bool delivery;
   final VoidCallback onTap;
   @override
@@ -336,10 +360,17 @@ class _ServiceOption extends StatelessWidget {
       onTap: onTap,
       child: Padding(
         padding: const EdgeInsetsDirectional.fromSTEB(18, 8, 10, 8),
-        child: Row(
+        child: Flex(
+          direction: compact ? Axis.vertical : Axis.horizontal,
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: compact
+              ? CrossAxisAlignment.start
+              : CrossAxisAlignment.center,
           children: [
-            Expanded(
+            Flexible(
+              fit: compact ? FlexFit.loose : FlexFit.tight,
               child: Column(
+                mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
@@ -353,23 +384,26 @@ class _ServiceOption extends StatelessWidget {
                     delivery ? 'طرد حتى 8 كجم' : 'راكب واحد',
                     style: Theme.of(context).textTheme.bodyMedium,
                   ),
-                  const SizedBox(height: 10),
-                  const CircleAvatar(
-                    radius: 15,
-                    backgroundColor: UserColors.text,
-                    child: Icon(
-                      Icons.arrow_forward_rounded,
-                      color: Colors.white,
-                      size: 18,
+                  if (!compact) const SizedBox(height: 10),
+                  if (!compact)
+                    const CircleAvatar(
+                      radius: 15,
+                      backgroundColor: UserColors.text,
+                      child: Icon(
+                        Icons.arrow_forward_rounded,
+                        color: Colors.white,
+                        size: 18,
+                      ),
                     ),
-                  ),
                 ],
               ),
             ),
             Image.asset(
               delivery ? 'assets/biko/scooter.webp' : 'assets/biko/ride.webp',
-              width: MediaQuery.sizeOf(context).width.clamp(200, 420) * .36,
-              height: 117,
+              width: compact
+                  ? double.infinity
+                  : MediaQuery.sizeOf(context).width.clamp(200, 420) * .36,
+              height: compact ? 88 : 117,
               excludeFromSemantics: true,
             ),
           ],
