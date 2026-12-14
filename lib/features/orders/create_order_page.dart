@@ -380,6 +380,21 @@ class _ProposedPriceEditor extends StatelessWidget {
   final RouteQuote? quote;
   final ValueChanged<String> onFieldSubmitted;
 
+  void _adjust(RouteQuote route, int delta) {
+    final entered = double.tryParse(normalizeOrderNumber(controller.text));
+    final amount = entered != null && entered.isFinite && entered > 0
+        ? entered
+        : route.suggestedPrice;
+    final value = (amount + delta)
+        .clamp(route.minimumCustomerPrice, double.infinity)
+        .toDouble();
+    final text = formatAmount(value);
+    controller.value = TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: text.length),
+    );
+  }
+
   @override
   Widget build(BuildContext context) => Card(
     color: UserColors.primarySoft,
@@ -388,7 +403,32 @@ class _ProposedPriceEditor extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('سعرك المقترح', style: Theme.of(context).textTheme.titleMedium),
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Text(
+                'سعرك المقترح',
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              if (quote case final route?)
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    IconButton.filled(
+                      tooltip: 'زيادة جنيه',
+                      onPressed: enabled ? () => _adjust(route, 1) : null,
+                      icon: const Icon(Icons.add),
+                    ),
+                    IconButton.filledTonal(
+                      tooltip: 'تقليل جنيه',
+                      onPressed: enabled ? () => _adjust(route, -1) : null,
+                      icon: const Icon(Icons.remove),
+                    ),
+                  ],
+                ),
+            ],
+          ),
           const SizedBox(height: BikoSpace.xs),
           const Text(
             'هذا هو السعر الذي يراه السائقون. الدفع نقدًا بالسعر المتفق عليه.',

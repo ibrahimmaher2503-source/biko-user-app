@@ -51,6 +51,9 @@ void main() {
   ]) {
     testWidgets('RTL phone preview $page', (tester) async {
       tester.view.devicePixelRatio = 1;
+      final banner = WidgetsApp.debugAllowBannerOverride;
+      WidgetsApp.debugAllowBannerOverride = false;
+      addTearDown(() => WidgetsApp.debugAllowBannerOverride = banner);
       tester.view.physicalSize = const Size(390, 844);
       addTearDown(tester.view.reset);
 

@@ -227,7 +227,7 @@ class DriverOfferCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 6),
-              Flexible(
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
