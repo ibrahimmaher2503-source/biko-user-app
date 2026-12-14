@@ -67,7 +67,46 @@ class _OrderDetails extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: BikoSpace.md),
-                  const Divider(height: 20),
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: order.service == ServiceType.delivery
+                          ? const Color(0xFFFFE9E5)
+                          : const Color(0xFFE1F3F0),
+                      borderRadius: BorderRadius.circular(BikoRadius.large),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.all(BikoSpace.md),
+                      child: LayoutBuilder(
+                        builder: (context, bounds) => Row(
+                          children: [
+                            Expanded(
+                              child: order.agreedPrice != null
+                                  ? PriceDisplay(
+                                      order.agreedPrice!,
+                                      label: 'الأجرة المتفق عليها',
+                                    )
+                                  : PriceDisplay(
+                                      order.proposedPrice,
+                                      label: 'السعر المقترح',
+                                    ),
+                            ),
+                            if (bounds.maxWidth >= 245 &&
+                                MediaQuery.textScalerOf(context).scale(16) <=
+                                    22)
+                              Image.asset(
+                                order.service == ServiceType.delivery
+                                    ? 'assets/biko/scooter.webp'
+                                    : 'assets/biko/ride.webp',
+                                width: bounds.maxWidth * .44,
+                                height: 94,
+                                excludeFromSemantics: true,
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: BikoSpace.md),
                   RouteSummary(
                     pickupAddress: order.pickup.displayAddress,
                     destinationAddress: order.destination.displayAddress,
@@ -85,6 +124,7 @@ class _OrderDetails extends StatelessWidget {
               orderId: order.id,
               review: order.status == OrderStatus.completed,
             ),
+          const SizedBox(height: BikoSpace.sm),
           _DetailsCard(
             title: terminal && order.status == OrderStatus.completed
                 ? 'الإيصال'
@@ -94,10 +134,6 @@ class _OrderDetails extends StatelessWidget {
               if (order.terminalAt != null)
                 _DetailRow(terminalLabel, formatOrderDate(order.terminalAt!)),
               _DetailRow('طريقة الدفع', 'نقدي'),
-              if (order.agreedPrice != null)
-                PriceDisplay(order.agreedPrice!, label: 'الأجرة المتفق عليها')
-              else
-                PriceDisplay(order.proposedPrice, label: 'السعر المقترح'),
               if (order.status == OrderStatus.cancelled ||
                   order.status == OrderStatus.expired)
                 const Padding(
@@ -111,6 +147,7 @@ class _OrderDetails extends StatelessWidget {
           if (order.delivery != null) ...[
             const SizedBox(height: BikoSpace.gap),
             _DetailsCard(
+              icon: Icons.inventory_2_outlined,
               title: 'تفاصيل التوصيل',
               children: [
                 _DetailRow('المستلم', order.delivery!.recipientName),
@@ -148,8 +185,13 @@ class _OrderDetails extends StatelessWidget {
 }
 
 class _DetailsCard extends StatelessWidget {
-  const _DetailsCard({required this.title, required this.children});
+  const _DetailsCard({
+    this.icon = Icons.receipt_long_outlined,
+    required this.title,
+    required this.children,
+  });
 
+  final IconData icon;
   final String title;
   final List<Widget> children;
 
@@ -160,7 +202,18 @@ class _DetailsCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(title, style: Theme.of(context).textTheme.titleMedium),
+          Row(
+            children: [
+              Icon(icon, color: Theme.of(context).colorScheme.primary),
+              const SizedBox(width: BikoSpace.sm),
+              Expanded(
+                child: Text(
+                  title,
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+              ),
+            ],
+          ),
           const SizedBox(height: BikoSpace.md),
           ...children,
         ],

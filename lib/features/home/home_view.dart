@@ -366,18 +366,12 @@ class _ServiceOption extends StatelessWidget {
                 ],
               ),
             ),
-            if (delivery)
-              Image.asset(
-                'assets/biko/scooter.webp',
-                width: MediaQuery.sizeOf(context).width.clamp(200, 420) * .36,
-                height: 117,
-                excludeFromSemantics: true,
-              )
-            else
-              const Padding(
-                padding: EdgeInsets.all(18),
-                child: Icon(Icons.two_wheeler_rounded, size: 64),
-              ),
+            Image.asset(
+              delivery ? 'assets/biko/scooter.webp' : 'assets/biko/ride.webp',
+              width: MediaQuery.sizeOf(context).width.clamp(200, 420) * .36,
+              height: 117,
+              excludeFromSemantics: true,
+            ),
           ],
         ),
       ),

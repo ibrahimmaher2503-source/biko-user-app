@@ -4,10 +4,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:app_core/app_core.dart';
 import 'package:user_app/features/home/home_view.dart';
 
+import 'package:user_app/features/orders/order_details_page.dart';
 import 'package:user_app/features/orders/order_providers.dart';
 import 'package:user_app/features/onboarding/user_auth_entry.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'widget_test.dart' show testApp;
+import 'widget_test.dart' show testApp, testOrder;
 
 void main() {
   setUpAll(() async {
@@ -19,7 +20,7 @@ void main() {
       await (FontLoader(font.key)..addFont(rootBundle.load(font.value))).load();
     }
   });
-  for (final page in ['home', 'intro']) {
+  for (final page in ['home', 'intro', 'order']) {
     testWidgets('RTL phone preview $page', (tester) async {
       tester.view.devicePixelRatio = 1;
       tester.view.physicalSize = const Size(390, 844);
@@ -30,6 +31,8 @@ void main() {
         testApp(
           page == 'intro'
               ? const UserAuthEntry()
+              : page == 'order'
+              ? OrderDetailsPage(orderId: testOrder().id)
               : Scaffold(
                   backgroundColor: Colors.white,
                   appBar: HomeBar(onAccount: () {}),
@@ -59,6 +62,7 @@ void main() {
                   ),
                 ),
           overrides: [
+            orderDetailsProvider.overrideWith((ref, id) async => testOrder()),
             serviceLoaderProvider.overrideWithValue(
               () async => {ServiceType.delivery},
             ),
