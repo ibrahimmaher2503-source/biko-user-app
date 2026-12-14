@@ -172,7 +172,30 @@ class _OrderStatusPageState extends ConsumerState<OrderStatusPage> {
                 children: [
                   _TerminalSummary(order: controller._order),
                   if (controller._order.status == OrderStatus.completed)
-                    TripContact(orderId: controller._order.id, review: true),
+                    Padding(
+                      padding: const EdgeInsets.only(top: 12),
+                      child: Card(
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(14, 14, 14, 6),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Text(
+                                'رأيك في الرحلة',
+                                style: Theme.of(context).textTheme.titleMedium,
+                              ),
+                              const Text(
+                                'تقدر تتصل بالسائق أو تبعت له رسالة خلال ٢٤ ساعة من الإتمام.',
+                              ),
+                              TripContact(
+                                orderId: controller._order.id,
+                                review: true,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
                 ],
               )
             else if (!bidding) ...[

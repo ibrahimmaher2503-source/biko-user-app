@@ -48,6 +48,11 @@ void main() {
     'book',
     'profile',
     'completed',
+    'chat',
+    'rating',
+    'saved',
+    'expired',
+    'edit',
   ]) {
     testWidgets('RTL phone preview $page', (tester) async {
       tester.view.devicePixelRatio = 1;
@@ -62,7 +67,37 @@ void main() {
       });
       await tester.pumpWidget(
         testApp(
-          page == 'profile'
+          ['chat', 'rating', 'saved', 'expired'].contains(page)
+              ? TripRoomPage(
+                  orderId: 'sample',
+                  request: (_) async => {
+                    'can_rate': true,
+                    'stars': page == 'saved' ? 5 : null,
+                    'open': page != 'expired',
+                    'phone': page == 'expired' ? null : '+201000000000',
+                    'messages': [
+                      for (final (i, line) in [
+                        'أنا عند المدخل الرئيسي',
+                        'تمام، أنا قدام الصيدلية على الناحية التانية',
+                        'شايفك، جاي لحضرتك',
+                        'شكرًا على الرحلة',
+                      ].indexed)
+                        {
+                          'id': 'm$i',
+                          'at': DateTime(
+                            2026,
+                            12,
+                            1,
+                            14,
+                            30 + i,
+                          ).toUtc().toIso8601String(),
+                          'mine': i.isOdd,
+                          'text': line,
+                        },
+                    ],
+                  },
+                )
+              : page == 'edit' || page == 'profile'
               ? const Scaffold(
                   appBar: AppTopBar(title: 'حسابي'),
                   body: ProfileView(),
@@ -141,6 +176,16 @@ void main() {
       );
       await tester.pumpAndSettle();
 
+      if (page == 'chat' || page == 'edit' || page == 'rating') {
+        await tester.tap(
+          page == 'chat'
+              ? find.text('المحادثة')
+              : page == 'rating'
+              ? find.byTooltip('5 من 5')
+              : find.byKey(const Key('edit-profile')),
+        );
+        await tester.pumpAndSettle();
+      }
       if (page == 'confirm') {
         await tester.tap(find.text('اختيار').first);
         await tester.pumpAndSettle();
@@ -154,6 +199,7 @@ void main() {
         find.byType(MaterialApp),
         matchesGoldenFile('renders/${page.replaceAll("/", "-")}.png'),
       );
+      await tester.pumpWidget(const SizedBox.shrink());
     });
   }
 }

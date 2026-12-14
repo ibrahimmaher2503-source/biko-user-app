@@ -259,14 +259,20 @@ class _LocationPickerPageState extends ConsumerState<LocationPickerPage> {
                 children: [
                   Material(
                     color: Theme.of(context).colorScheme.surface,
-                    elevation: 1,
+                    elevation: 4,
+                    shadowColor: BikoColors.textPrimary.withValues(alpha: .25),
                     borderRadius: BorderRadius.circular(BikoRadius.medium),
                     child: TextField(
                       key: const Key('places-search'),
                       controller: _search,
                       decoration: InputDecoration(
                         hintText: 'ابحث عن منطقة أو عنوان',
-                        prefixIcon: const Icon(Icons.search_rounded),
+                        prefixIcon: const Icon(
+                          Icons.search_rounded,
+                          color: BikoColors.primary,
+                        ),
+                        filled: true,
+                        fillColor: Colors.white,
                         suffixIcon: _loading
                             ? const Padding(
                                 padding: EdgeInsets.all(14),
@@ -277,7 +283,16 @@ class _LocationPickerPageState extends ConsumerState<LocationPickerPage> {
                                   ),
                                 ),
                               )
-                            : null,
+                            : ValueListenableBuilder<TextEditingValue>(
+                                valueListenable: _search,
+                                builder: (_, value, _) => value.text.isEmpty
+                                    ? const SizedBox.shrink()
+                                    : IconButton(
+                                        tooltip: "مسح البحث",
+                                        onPressed: _search.clear,
+                                        icon: const Icon(Icons.close_rounded),
+                                      ),
+                              ),
                       ),
                     ),
                   ),
@@ -301,8 +316,12 @@ class _LocationPickerPageState extends ConsumerState<LocationPickerPage> {
                           children: [
                             for (final suggestion in _suggestions)
                               ListTile(
-                                dense: true,
-                                leading: const Icon(Icons.place_outlined),
+                                leading: const CircleAvatar(
+                                  radius: 18,
+                                  backgroundColor: BikoColors.primarySoft,
+                                  foregroundColor: BikoColors.primary,
+                                  child: Icon(Icons.place_outlined, size: 20),
+                                ),
                                 title: Text(
                                   suggestion.label,
                                   maxLines: 2,
@@ -377,17 +396,26 @@ class _LocationPickerPageState extends ConsumerState<LocationPickerPage> {
                     ),
                   const SizedBox(height: BikoSpace.sm),
                   Card(
+                    elevation: 5,
+                    shadowColor: BikoColors.textPrimary.withValues(alpha: .25),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(22),
+                    ),
                     color: Theme.of(context).colorScheme.surface,
                     child: Padding(
-                      padding: const EdgeInsets.all(BikoSpace.sm),
+                      padding: EdgeInsets.all(keyboardOpen ? 8 : 16),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           Row(
                             children: [
-                              const Icon(
-                                Icons.location_on_rounded,
-                                color: BikoColors.primary,
+                              const CircleAvatar(
+                                radius: 18,
+                                backgroundColor: BikoColors.primarySoft,
+                                child: Icon(
+                                  Icons.location_on_rounded,
+                                  color: BikoColors.primary,
+                                ),
                               ),
                               const SizedBox(width: 8),
                               Expanded(

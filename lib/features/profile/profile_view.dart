@@ -157,7 +157,12 @@ class _ProfileViewState extends ConsumerState<ProfileView> {
                 ),
         ),
         const SizedBox(height: BikoSpace.lg),
-        const Card(child: AccountActions()),
+        const Card(
+          child: ListTileTheme(
+            iconColor: BikoColors.textPrimary,
+            child: AccountActions(),
+          ),
+        ),
         const SizedBox(height: BikoSpace.md),
         const SafeSignOutButton(),
       ],
@@ -256,6 +261,11 @@ class _ProfileEditor extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            Text(
+              'تعديل بياناتي',
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
+            const SizedBox(height: 16),
             Row(
               children: [
                 _ProfileAvatar(
