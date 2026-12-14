@@ -113,31 +113,45 @@ class _CreateOrderPageState extends ConsumerState<CreateOrderPage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Row(
-                        children: [
-                          ServiceTypeBadge(code: widget.service.databaseValue),
-                          const Spacer(),
-                          Text(
-                            'المسار والسعر',
-                            style: Theme.of(context).textTheme.bodySmall,
-                          ),
-                        ],
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 10,
+                        ),
+                        decoration: BoxDecoration(
+                          color: delivery
+                              ? UserColors.primarySoft
+                              : UserColors.surfaceSecondary,
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    delivery ? 'توصيل طرد' : 'رحلة لشخص واحد',
+                                    style: Theme.of(
+                                      context,
+                                    ).textTheme.titleMedium,
+                                  ),
+                                  const Text('حدّد مسارك واقترح سعرك'),
+                                ],
+                              ),
+                            ),
+                            Image.asset(
+                              delivery
+                                  ? 'assets/biko/scooter.webp'
+                                  : 'assets/biko/ride.webp',
+                              width: 94,
+                              height: 72,
+                              excludeFromSemantics: true,
+                            ),
+                          ],
+                        ),
                       ),
-                      JourneyBrief(
-                        delivery ? 'أرسل طردك بسهولة' : 'إلى أين تريد الذهاب؟',
-                        icon: delivery
-                            ? Icons.inventory_2_outlined
-                            : Icons.two_wheeler_rounded,
-                        detail: delivery
-                            ? 'طرد واحد، بيانات واضحة، وسعر نقدي قبل الإرسال.'
-                            : 'رحلة لشخص واحد. راجع السعر قبل عرضه على السائقين.',
-                      ),
-                      const SizedBox(height: BikoSpace.lg),
-                      Text(
-                        'المسار',
-                        style: Theme.of(context).textTheme.titleMedium,
-                      ),
-                      const SizedBox(height: BikoSpace.sm),
+                      const SizedBox(height: 16),
                       LocationField(
                         fieldKey: const Key('pickup-location'),
                         label: 'نقطة الاستلام',
@@ -336,7 +350,7 @@ class _CreateOrderPageState extends ConsumerState<CreateOrderPage> {
                           controller._quote == null
                       ? null
                       : _submit,
-                  icon: Icons.search_rounded,
+                  icon: Icons.gavel_rounded,
                   label: controller._busy
                       ? 'جاري التحقق...'
                       : 'عرض على السائقين',
@@ -406,12 +420,40 @@ class _PricingSummary extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('المسار', style: Theme.of(context).textTheme.titleMedium),
-          const SizedBox(height: BikoSpace.sm),
-          Text(
-            '${(quote.distanceMeters / 1000).toStringAsFixed(1)} كم • '
-            '${(quote.durationSeconds / 60).ceil()} دقيقة تقريبًا',
-            style: Theme.of(context).textTheme.bodyMedium,
+          Wrap(
+            alignment: WrapAlignment.spaceAround,
+            runSpacing: 12,
+            spacing: 12,
+            children: [
+              for (final metric in [
+                (
+                  Icons.route_rounded,
+                  'المسافة',
+                  '${(quote.distanceMeters / 1000).toStringAsFixed(1)} كم',
+                ),
+                (
+                  Icons.schedule_rounded,
+                  'الوقت التقريبي',
+                  '${(quote.durationSeconds / 60).ceil()} دقيقة',
+                ),
+              ])
+                Column(
+                  children: [
+                    Icon(
+                      metric.$1,
+                      color: Theme.of(context).colorScheme.primary,
+                    ),
+                    Text(
+                      metric.$2,
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                    Text(
+                      metric.$3,
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                  ],
+                ),
+            ],
           ),
           const SizedBox(height: BikoSpace.md),
           DecoratedBox(

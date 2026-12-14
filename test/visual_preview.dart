@@ -8,7 +8,20 @@ import 'package:user_app/features/orders/order_details_page.dart';
 import 'package:user_app/features/orders/order_providers.dart';
 import 'package:user_app/features/onboarding/user_auth_entry.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'widget_test.dart' show testApp, testOrder;
+import 'widget_test.dart' show testApp, testOrder, testOffer, FakeOrderService;
+import 'package:user_app/features/orders/order_status_page.dart';
+import 'package:user_app/features/orders/order_history_view.dart';
+import 'package:user_app/features/orders/create_order_page.dart';
+import 'package:user_app/features/orders/order_models.dart';
+
+class _Offers extends FakeOrderService {
+  @override
+  Future<List<DriverOffer>> loadOffers(String orderId) async => [
+    testOffer('1', 'أحمد', 75),
+    testOffer('2', 'كريم', 65),
+    testOffer('3', 'محمد', 80),
+  ];
+}
 
 void main() {
   setUpAll(() async {
@@ -20,16 +33,37 @@ void main() {
       await (FontLoader(font.key)..addFont(rootBundle.load(font.value))).load();
     }
   });
-  for (final page in ['home', 'intro', 'order', 'both']) {
+  for (final page in [
+    'home',
+    'intro',
+    'order',
+    'both',
+    'offers',
+    'confirm',
+    'history',
+    'login',
+    'book',
+  ]) {
     testWidgets('RTL phone preview $page', (tester) async {
       tester.view.devicePixelRatio = 1;
       tester.view.physicalSize = const Size(390, 844);
       addTearDown(tester.view.reset);
 
-      SharedPreferences.setMockInitialValues({});
+      SharedPreferences.setMockInitialValues({
+        'user_onboarding_seen_v1': page == 'login',
+      });
       await tester.pumpWidget(
         testApp(
-          page == 'intro'
+          page == 'offers' || page == 'confirm'
+              ? OrderStatusPage(initialOrder: testOrder())
+              : page == 'book'
+              ? const CreateOrderPage(service: ServiceType.ride)
+              : page == 'history'
+              ? const Scaffold(
+                  appBar: AppTopBar(title: 'طلباتي'),
+                  body: OrderHistoryView(),
+                )
+              : page == 'intro' || page == 'login'
               ? const UserAuthEntry()
               : page == 'order'
               ? OrderDetailsPage(orderId: testOrder().id)
@@ -62,6 +96,16 @@ void main() {
                   ),
                 ),
           overrides: [
+            orderServiceProvider.overrideWithValue(
+              _Offers()
+                ..history = [
+                  testOrder(status: OrderStatus.completed),
+                  testOrder(
+                    status: OrderStatus.expired,
+                    service: ServiceType.delivery,
+                  ),
+                ],
+            ),
             orderDetailsProvider.overrideWith((ref, id) async => testOrder()),
             serviceLoaderProvider.overrideWithValue(
               () async => page == 'both'
@@ -74,13 +118,17 @@ void main() {
       );
       await tester.pumpAndSettle();
 
+      if (page == 'confirm') {
+        await tester.tap(find.text('اختيار').first);
+        await tester.pumpAndSettle();
+      }
       final ctx = tester.element(find.byType(Scaffold).first);
       for (final image in tester.widgetList<Image>(find.byType(Image))) {
         await tester.runAsync(() => precacheImage(image.image, ctx));
       }
       await tester.pumpAndSettle();
       await expectLater(
-        find.byType(Scaffold).first,
+        find.byType(MaterialApp),
         matchesGoldenFile('renders/${page.replaceAll("/", "-")}.png'),
       );
     });

@@ -4,7 +4,6 @@ import 'package:app_core/app_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:user_app/app/user_theme.dart';
 import 'package:user_app/core/widgets/feedback_widgets.dart';
 import 'package:user_app/features/orders/widgets/assigned_driver_widgets.dart';
 import 'package:user_app/features/orders/widgets/order_status_actions.dart';
@@ -54,6 +53,59 @@ class _OrderStatusPageState extends ConsumerState<OrderStatusPage> {
     controller.dispose();
     _cancellationReason.dispose();
     super.dispose();
+  }
+
+  Future<void> _confirmOffer(DriverOffer offer) async {
+    final order = controller._order;
+    final confirmed = await showBikoBottomSheet<bool>(
+      context: context,
+      builder: (sheet) => SingleChildScrollView(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text('تأكيد العرض', style: Theme.of(sheet).textTheme.titleLarge),
+            const SizedBox(height: 16),
+            DriverSummaryCard(driver: offer.toSummary()),
+            const SizedBox(height: 16),
+            RouteSummary(
+              pickupAddress: order.pickup.displayAddress,
+              destinationAddress: order.destination.displayAddress,
+            ),
+            const SizedBox(height: 16),
+            PriceDisplay(offer.price, label: 'قيمة العرض نقدًا'),
+            const SizedBox(height: 16),
+            PrimaryButton(
+              label: 'قبول العرض',
+              onPressed: () => Navigator.pop(sheet, true),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(sheet, false),
+              child: const Text('الرجوع للعروض'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (!mounted || confirmed != true || controller._actionsBlocked) return;
+    final current = controller._order;
+    if (current.id != order.id || current.status != OrderStatus.bidding) return;
+    final expired = !current.biddingExpiresAt!.isAfter(DateTime.now());
+    if (expired ||
+        !controller._offers.any(
+          (item) =>
+              item.id == offer.id &&
+              item.price == offer.price &&
+              item.driverPublicId == offer.driverPublicId,
+        )) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('العرض لم يعد متاحًا. راجع حالة الطلب.')),
+      );
+      await controller._refresh(expireElapsed: expired);
+      return;
+    }
+    await controller._accept(offer);
   }
 
   void _bookAgain() {
@@ -114,12 +166,6 @@ class _OrderStatusPageState extends ConsumerState<OrderStatusPage> {
               ],
             ),
             const SizedBox(height: 12),
-            if (bidding)
-              const JourneyBrief(
-                'قارن الأسعار واختر السائق',
-                icon: Icons.local_offer_outlined,
-              ),
-            const SizedBox(height: BikoSpace.md),
             if (terminal)
               Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -129,45 +175,19 @@ class _OrderStatusPageState extends ConsumerState<OrderStatusPage> {
                     TripContact(orderId: controller._order.id, review: true),
                 ],
               )
-            else
-              Card(
-                color: bidding ? UserColors.primarySoft : null,
-                child: Padding(
-                  padding: const EdgeInsets.all(BikoSpace.md),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Text(
-                        bidding
-                            ? 'نبحث عن عروض السائقين'
-                            : _activeOrderHeading(controller._order),
-                        style: Theme.of(context).textTheme.titleMedium,
-                      ),
-                      const SizedBox(height: BikoSpace.md),
-                      RouteSummary(
-                        pickupAddress: controller._order.pickup.displayAddress,
-                        destinationAddress:
-                            controller._order.destination.displayAddress,
-                        compact: bidding,
-                      ),
-                      const Divider(height: BikoSpace.xl),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              bidding ? 'سعرك المقترح' : 'السعر المتفق عليه',
-                            ),
-                          ),
-                          PriceDisplay(
-                            controller._order.agreedPrice ??
-                                controller._order.proposedPrice,
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
+            else if (!bidding) ...[
+              Text(
+                _activeOrderHeading(controller._order),
+                style: Theme.of(context).textTheme.titleLarge,
               ),
+              const SizedBox(height: 8),
+              if (controller._order.driverId != null)
+                AssignedDriverTrackingCard(
+                  order: controller._order,
+                  service: ref.read(orderTrackingServiceProvider),
+                ),
+              const SizedBox(height: 12),
+            ],
             if (bidding) ...[
               const SizedBox(height: BikoSpace.md),
               BiddingCountdown(
@@ -195,7 +215,7 @@ class _OrderStatusPageState extends ConsumerState<OrderStatusPage> {
               DriverOffersSection(
                 offers: controller._offers,
                 disabled: controller._actionsBlocked,
-                onSelect: controller._accept,
+                onSelect: _confirmOffer,
               ),
             ],
             if (!terminal &&
@@ -226,18 +246,36 @@ class _OrderStatusPageState extends ConsumerState<OrderStatusPage> {
               const SizedBox(height: BikoSpace.sm),
               DeliveryConfirmationCodeCard(code: controller._deliveryCode!),
             ],
-            if (!terminal &&
-                !bidding &&
-                controller._order.driverId != null) ...[
-              const SizedBox(height: BikoSpace.md),
-              Text(
-                'موقع السائق ووقت الوصول',
-                style: Theme.of(context).textTheme.titleLarge,
-              ),
-              const SizedBox(height: BikoSpace.sm),
-              AssignedDriverTrackingCard(
-                order: controller._order,
-                service: ref.read(orderTrackingServiceProvider),
+            if (!terminal) ...[
+              const SizedBox(height: 12),
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    children: [
+                      RouteSummary(
+                        pickupAddress: controller._order.pickup.displayAddress,
+                        destinationAddress:
+                            controller._order.destination.displayAddress,
+                        compact: bidding,
+                      ),
+                      const Divider(height: 24),
+                      Wrap(
+                        alignment: WrapAlignment.spaceBetween,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: 16,
+                        children: [
+                          Text(bidding ? 'سعرك المقترح' : 'السعر المتفق عليه'),
+                          PriceDisplay(
+                            controller._order.agreedPrice ??
+                                controller._order.proposedPrice,
+                            compact: true,
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
               ),
             ],
             if (controller._readFailure != null) ...[
@@ -357,7 +395,7 @@ class _TerminalSummary extends StatelessWidget {
                 _ => Icons.timer_off_rounded,
               },
               color: color,
-              size: 40,
+              size: 68,
             ),
             const SizedBox(height: BikoSpace.sm),
             Text(

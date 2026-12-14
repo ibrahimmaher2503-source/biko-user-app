@@ -66,16 +66,16 @@ class _BiddingCountdownState extends State<BiddingCountdown> {
 
   @override
   Widget build(BuildContext context) {
-    final seconds = _remaining.inSeconds;
+    final seconds = (_remaining.inMilliseconds / 1000).ceil();
     final label =
         '${(seconds ~/ 60).toString().padLeft(2, '0')}:'
         '${(seconds % 60).toString().padLeft(2, '0')}';
     return Semantics(
-      liveRegion: true,
+      liveRegion: seconds == 0,
       label: 'الوقت المتبقي $label',
       child: DecoratedBox(
         decoration: BoxDecoration(
-          color: UserColors.warning.withValues(alpha: .1),
+          color: UserColors.primarySoft,
           borderRadius: BorderRadius.circular(BikoRadius.medium),
         ),
         child: Padding(
@@ -85,7 +85,10 @@ class _BiddingCountdownState extends State<BiddingCountdown> {
           ),
           child: Row(
             children: [
-              const Icon(Icons.timer_outlined, color: UserColors.warning),
+              Icon(
+                Icons.gavel_rounded,
+                color: Theme.of(context).colorScheme.primary,
+              ),
               const SizedBox(width: BikoSpace.sm),
               Expanded(
                 child: Text(
@@ -93,13 +96,36 @@ class _BiddingCountdownState extends State<BiddingCountdown> {
                   style: Theme.of(context).textTheme.bodyMedium,
                 ),
               ),
-              Text(
-                label,
-                textDirection: TextDirection.ltr,
-                style: const TextStyle(
-                  color: UserColors.warning,
-                  fontSize: 22,
-                  fontWeight: FontWeight.w900,
+              SizedBox.square(
+                dimension: 76,
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    Positioned.fill(
+                      child: ExcludeSemantics(
+                        child: CircularProgressIndicator(
+                          value: (seconds / 90).clamp(0.0, 1.0).toDouble(),
+                          strokeWidth: 5,
+                          backgroundColor: Colors.white,
+                          strokeCap: StrokeCap.round,
+                        ),
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.all(6),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          label,
+                          textDirection: TextDirection.ltr,
+                          style: const TextStyle(
+                            fontSize: 19,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],
@@ -137,11 +163,16 @@ class DriverOffersSection extends StatelessWidget {
         ),
       );
     }
+    final lowest = offers
+        .map((offer) => offer.price)
+        .reduce((a, b) => a < b ? a : b);
+    final hasRange = offers.any((other) => other.price > lowest);
     return Column(
       children: [
         for (final offer in offers) ...[
           DriverOfferCard(
             offer: offer,
+            lowest: hasRange && offer.price == lowest,
             onSelect: disabled ? null : () => onSelect(offer),
           ),
           if (offer != offers.last) const SizedBox(height: BikoSpace.gap),
@@ -152,15 +183,22 @@ class DriverOffersSection extends StatelessWidget {
 }
 
 class DriverOfferCard extends StatelessWidget {
-  const DriverOfferCard({required this.offer, this.onSelect, super.key});
+  const DriverOfferCard({
+    required this.offer,
+    this.lowest = false,
+    this.onSelect,
+    super.key,
+  });
 
   final DriverOffer offer;
+  final bool lowest;
   final VoidCallback? onSelect;
 
   @override
   Widget build(BuildContext context) => Card(
+    color: lowest ? const Color(0xFFE2F6EB) : UserColors.surface,
     child: Padding(
-      padding: const EdgeInsets.all(BikoSpace.md),
+      padding: const EdgeInsets.all(12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -170,24 +208,14 @@ class DriverOfferCard extends StatelessWidget {
                 name: offer.driverFirstName,
                 url: offer.driverPhotoUrl,
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: 10),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       offer.driverFirstName,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
                       style: Theme.of(context).textTheme.titleMedium,
-                    ),
-                    const SizedBox(height: BikoSpace.xs),
-                    Text(
-                      offer.driverType == DriverType.independent
-                          ? 'سائق مستقل'
-                          : 'سائق مكتب${offer.officeDisplayName == null ? '' : '، ${offer.officeDisplayName}'}',
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
                     ),
                     Text(
                       '${offer.completedTripCount} رحلة مكتملة',
@@ -196,30 +224,45 @@ class DriverOfferCard extends StatelessWidget {
                   ],
                 ),
               ),
-            ],
-          ),
-          const Divider(height: BikoSpace.lg),
-          Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: BikoSpace.sm,
-            children: [
-              const Text(
-                'عرض السائق',
-                style: TextStyle(color: UserColors.muted),
+              const SizedBox(width: 6),
+              Flexible(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    if (lowest)
+                      const Text(
+                        'أقل سعر',
+                        style: TextStyle(
+                          color: Color(0xFF006346),
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    PriceDisplay(offer.price, compact: true),
+                  ],
+                ),
               ),
-              PriceDisplay(offer.price, compact: true),
             ],
           ),
-          const SizedBox(height: BikoSpace.sm),
-          Semantics(
-            label:
-                'عرض ${offer.driverFirstName} بقيمة ${formatAmount(offer.price)} جنيه',
-            child: PrimaryButton(
-              onPressed: onSelect,
-              label: 'اختيار',
-              icon: Icons.check_rounded,
-            ),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  offer.driverType == DriverType.independent
+                      ? 'سائق مستقل'
+                      : 'سائق مكتب${offer.officeDisplayName == null ? '' : '، ${offer.officeDisplayName}'}',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ),
+              Semantics(
+                label:
+                    'عرض ${offer.driverFirstName} بقيمة ${formatAmount(offer.price)} جنيه',
+                child: TextButton.icon(
+                  onPressed: onSelect,
+                  icon: const Icon(Icons.arrow_forward_rounded, size: 18),
+                  label: const Text('اختيار'),
+                ),
+              ),
+            ],
           ),
         ],
       ),

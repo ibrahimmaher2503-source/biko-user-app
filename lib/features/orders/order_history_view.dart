@@ -17,6 +17,7 @@ class _OrderHistoryViewState extends ConsumerState<OrderHistoryView> {
   OrderHistoryPage? _basePage;
   final List<OrderHistoryPage> _morePages = [];
   var _loadingMore = false;
+  ServiceType? _filter;
   var _generation = 0;
 
   Future<void> _refresh() async {
@@ -71,16 +72,19 @@ class _OrderHistoryViewState extends ConsumerState<OrderHistoryView> {
           _morePages.clear();
           _loadingMore = false;
         }
-        final orders = [
+        final all = [
           ...page.orders,
           for (final more in _morePages) ...more.orders,
         ];
+        final orders = all
+            .where((order) => _filter == null || order.service == _filter)
+            .toList();
         final hasMore = _morePages.isEmpty
             ? page.hasMore
             : _morePages.last.hasMore;
         return RefreshIndicator(
           onRefresh: _refresh,
-          child: orders.isEmpty
+          child: all.isEmpty
               ? ListView(
                   physics: const AlwaysScrollableScrollPhysics(),
                   padding: const EdgeInsets.only(top: BikoSpace.xl),
@@ -101,10 +105,55 @@ class _OrderHistoryViewState extends ConsumerState<OrderHistoryView> {
                     BikoSpace.md,
                     BikoSpace.xl,
                   ),
-                  itemCount: orders.length + (hasMore ? 1 : 0),
+                  itemCount: 1 + orders.length + (hasMore ? 1 : 0),
                   separatorBuilder: (_, _) =>
                       const SizedBox(height: BikoSpace.gap),
-                  itemBuilder: (context, index) {
+                  itemBuilder: (context, position) {
+                    if (position == 0) {
+                      return Column(
+                        children: [
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 4,
+                            children: [
+                              for (final entry in <ServiceType?, String>{
+                                null: 'الكل',
+                                ServiceType.ride: 'رحلات',
+                                ServiceType.delivery: 'توصيل',
+                              }.entries)
+                                ChoiceChip(
+                                  label: Text(entry.value),
+                                  showCheckmark: false,
+                                  selected: _filter == entry.key,
+                                  selectedColor: Theme.of(
+                                    context,
+                                  ).colorScheme.primary,
+                                  labelStyle: TextStyle(
+                                    color: _filter == entry.key
+                                        ? Colors.white
+                                        : Theme.of(
+                                            context,
+                                          ).colorScheme.onSurface,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                  onSelected: (_) =>
+                                      setState(() => _filter = entry.key),
+                                ),
+                            ],
+                          ),
+                          if (orders.isEmpty)
+                            Padding(
+                              padding: const EdgeInsets.all(18),
+                              child: Text(
+                                hasMore
+                                    ? 'مفيش نتائج في الطلبات المعروضة. حمّل المزيد للبحث في الطلبات الأقدم.'
+                                    : 'لا توجد طلبات من النوع ده.',
+                              ),
+                            ),
+                        ],
+                      );
+                    }
+                    final index = position - 1;
                     if (index == orders.length) {
                       return Center(
                         child: TextButton(
@@ -168,7 +217,21 @@ class OrderHistoryCard extends StatelessWidget {
               spacing: BikoSpace.sm,
               runSpacing: BikoSpace.xs,
               children: [
-                ServiceTypeBadge(code: order.service.databaseValue),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Image.asset(
+                      order.service == ServiceType.ride
+                          ? 'assets/biko/ride.webp'
+                          : 'assets/biko/scooter.webp',
+                      width: 48,
+                      height: 40,
+                      excludeFromSemantics: true,
+                    ),
+                    const SizedBox(width: 6),
+                    ServiceTypeBadge(code: order.service.databaseValue),
+                  ],
+                ),
                 StatusBadge(
                   label: orderStatusLabel(order.status),
                   color: orderStatusColor(context, order.status),
@@ -181,6 +244,7 @@ class OrderHistoryCard extends StatelessWidget {
             ),
             const SizedBox(height: BikoSpace.md),
             RouteSummary(
+              compact: true,
               pickupAddress: order.pickup.displayAddress,
               destinationAddress: order.destination.displayAddress,
             ),

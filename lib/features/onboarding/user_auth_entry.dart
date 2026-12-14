@@ -184,7 +184,20 @@ class _OnboardingPage extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              _BikoGraphic(icon: step.icon),
+              if (step.icon == Icons.two_wheeler_rounded)
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(28),
+                  child: Image.asset(
+                    'assets/biko/cairo.webp',
+                    fit: BoxFit.cover,
+                    width: double.infinity,
+                    height: constraints.maxHeight * .52,
+                    alignment: const Alignment(0, .12),
+                    excludeFromSemantics: true,
+                  ),
+                )
+              else
+                _BikoGraphic(icon: step.icon),
               const SizedBox(height: 32),
               Text(
                 step.title,
@@ -247,45 +260,95 @@ class _AuthChoice extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    body: SafeArea(
-      child: Center(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 420),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const Center(
-                  child: _BikoGraphic(icon: Icons.two_wheeler_rounded),
-                ),
-                const SizedBox(height: 32),
-                Text(
-                  'كيف تريد المتابعة؟',
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.headlineMedium,
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  'أنشئ حسابًا جديدًا أو سجّل الدخول إلى حسابك.',
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.bodyLarge,
-                ),
-                const SizedBox(height: 28),
-                PrimaryButton(
-                  label: 'إنشاء حساب',
-                  onPressed: () => onModeSelected(AuthMode.signUp),
-                ),
-                const SizedBox(height: 12),
-                SecondaryButton(
-                  label: 'تسجيل الدخول',
-                  onPressed: () => onModeSelected(AuthMode.signIn),
-                ),
+    body: Stack(
+      fit: StackFit.expand,
+      children: [
+        Image.asset(
+          'assets/biko/cairo.webp',
+          fit: BoxFit.cover,
+          excludeFromSemantics: true,
+        ),
+        const DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                Color(0xBFFFFFFF),
+                Color(0x00FFFFFF),
+                Color(0x00101C2A),
+                Color(0xBB101C2A),
               ],
+              stops: [0, .38, .61, 1],
             ),
           ),
         ),
-      ),
+        SafeArea(
+          child: LayoutBuilder(
+            builder: (context, size) => SingleChildScrollView(
+              padding: const EdgeInsets.all(24),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  minHeight: (size.maxHeight - 48)
+                      .clamp(0, double.infinity)
+                      .toDouble(),
+                ),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Padding(
+                      padding: EdgeInsets.only(top: size.maxHeight * .04),
+                      child: Column(
+                        children: [
+                          Text(
+                            'BIKO',
+                            style: Theme.of(context).textTheme.displayLarge
+                                ?.copyWith(
+                                  color: Theme.of(context).colorScheme.primary,
+                                  fontSize: 68,
+                                  fontWeight: FontWeight.w900,
+                                  fontStyle: FontStyle.italic,
+                                  letterSpacing: -3,
+                                ),
+                          ),
+                          Text(
+                            'مشوارك أو طردك، بسعرك',
+                            textAlign: TextAlign.center,
+                            style: Theme.of(context).textTheme.titleLarge
+                                ?.copyWith(fontWeight: FontWeight.w900),
+                          ),
+                        ],
+                      ),
+                    ),
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 440),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          const SizedBox(height: 32),
+                          PrimaryButton(
+                            label: 'إنشاء حساب',
+                            onPressed: () => onModeSelected(AuthMode.signUp),
+                          ),
+                          const SizedBox(height: 12),
+                          FilledButton(
+                            style: FilledButton.styleFrom(
+                              backgroundColor: Colors.white,
+                              foregroundColor: BikoColors.textPrimary,
+                            ),
+                            onPressed: () => onModeSelected(AuthMode.signIn),
+                            child: const Text('تسجيل الدخول'),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
     ),
   );
 }
