@@ -7,6 +7,7 @@ import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:user_app/app/user_theme.dart';
 import 'package:user_app/features/orders/order_models.dart';
+import 'package:user_app/features/maps/polyline_decoder.dart';
 
 final orderTrackingServiceProvider = Provider<OrderTrackingService>(
   (ref) => OrderTrackingService(Supabase.instance.client),
@@ -107,6 +108,7 @@ class AssignedDriverTrackingCard extends StatefulWidget {
 class _AssignedDriverTrackingCardState extends State<AssignedDriverTrackingCard>
     with WidgetsBindingObserver {
   RealtimeChannel? _channel;
+  List<LatLng> _route = const [];
   Timer? _staleTimer;
   GoogleMapController? _map;
   OrderTracking? _tracking;
@@ -120,6 +122,7 @@ class _AssignedDriverTrackingCardState extends State<AssignedDriverTrackingCard>
   @override
   void initState() {
     super.initState();
+    _route = decodeGooglePolyline(widget.order.routePolyline ?? '');
     WidgetsBinding.instance.addObserver(this);
     _start();
   }
@@ -127,6 +130,9 @@ class _AssignedDriverTrackingCardState extends State<AssignedDriverTrackingCard>
   @override
   void didUpdateWidget(covariant AssignedDriverTrackingCard oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.order.routePolyline != widget.order.routePolyline) {
+      _route = decodeGooglePolyline(widget.order.routePolyline ?? '');
+    }
     if (oldWidget.order.id != widget.order.id ||
         oldWidget.order.status != widget.order.status) {
       unawaited(_restart());
@@ -290,23 +296,34 @@ class _AssignedDriverTrackingCardState extends State<AssignedDriverTrackingCard>
         ClipRRect(
           borderRadius: BorderRadius.circular(BikoRadius.large),
           child: SizedBox(
-            height: 220,
+            height: MediaQuery.sizeOf(context).height.clamp(660, 1000) * .32,
             child: GoogleMap(
               initialCameraPosition: CameraPosition(target: driver, zoom: 14),
               myLocationButtonEnabled: false,
               zoomControlsEnabled: false,
+              polylines: {
+                if (_route.length > 1)
+                  Polyline(
+                    polylineId: const PolylineId('booked-route'),
+                    points: _route,
+                    width: 5,
+                    color: Theme.of(context).colorScheme.primary,
+                  ),
+              },
               markers: {
                 Marker(
                   markerId: const MarkerId('driver'),
+                  infoWindow: const InfoWindow(title: 'السائق'),
                   position: driver,
                   rotation: tracking.headingDegrees ?? 0,
                   flat: tracking.headingDegrees != null,
                   icon: BitmapDescriptor.defaultMarkerWithHue(
-                    BitmapDescriptor.hueRed,
+                    BitmapDescriptor.hueAzure,
                   ),
                 ),
                 Marker(
                   markerId: const MarkerId('pickup'),
+                  infoWindow: const InfoWindow(title: 'الاستلام'),
                   position: LatLng(
                     widget.order.pickup.latitude,
                     widget.order.pickup.longitude,
@@ -317,12 +334,13 @@ class _AssignedDriverTrackingCardState extends State<AssignedDriverTrackingCard>
                 ),
                 Marker(
                   markerId: const MarkerId('destination'),
+                  infoWindow: const InfoWindow(title: 'الوجهة'),
                   position: LatLng(
                     widget.order.destination.latitude,
                     widget.order.destination.longitude,
                   ),
                   icon: BitmapDescriptor.defaultMarkerWithHue(
-                    BitmapDescriptor.hueAzure,
+                    BitmapDescriptor.hueRed,
                   ),
                 ),
               },
@@ -372,6 +390,12 @@ class _TrackingMessage extends StatelessWidget {
       color: UserColors.primarySoft,
       borderRadius: BorderRadius.circular(BikoRadius.medium),
     ),
-    child: Text(message),
+    child: Row(
+      children: [
+        const Icon(Icons.schedule_rounded, color: UserColors.primary),
+        const SizedBox(width: 10),
+        Expanded(child: Text(message)),
+      ],
+    ),
   );
 }

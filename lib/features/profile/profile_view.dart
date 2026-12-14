@@ -157,8 +157,9 @@ class _ProfileViewState extends ConsumerState<ProfileView> {
                 ),
         ),
         const SizedBox(height: BikoSpace.lg),
-        const SafeSignOutButton(),
         const Card(child: AccountActions()),
+        const SizedBox(height: BikoSpace.md),
+        const SafeSignOutButton(),
       ],
     );
   }
@@ -205,8 +206,7 @@ class _ProfileSummary extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: BikoSpace.md),
-          const Divider(height: 24),
+          const Divider(height: 32),
           _ProfileLine(icon: Icons.email_outlined, value: profile.email),
           if (profile.phone case final phone?) ...[
             const SizedBox(height: BikoSpace.gap),
@@ -372,9 +372,13 @@ class _ProfileLine extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Row(
-    crossAxisAlignment: CrossAxisAlignment.start,
+    crossAxisAlignment: CrossAxisAlignment.center,
     children: [
-      Icon(icon, color: UserColors.muted),
+      CircleAvatar(
+        radius: 18,
+        backgroundColor: UserColors.surfaceSecondary,
+        child: Icon(icon, color: UserColors.text, size: 19),
+      ),
       const SizedBox(width: BikoSpace.gap),
       Expanded(
         child: Text(

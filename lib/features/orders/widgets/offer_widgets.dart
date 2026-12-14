@@ -253,15 +253,16 @@ class DriverOfferCard extends StatelessWidget {
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
               ),
-              Semantics(
-                label:
-                    'عرض ${offer.driverFirstName} بقيمة ${formatAmount(offer.price)} جنيه',
-                child: TextButton.icon(
-                  onPressed: onSelect,
-                  icon: const Icon(Icons.arrow_forward_rounded, size: 18),
-                  label: const Text('اختيار'),
+              if (onSelect != null)
+                Semantics(
+                  label:
+                      'عرض ${offer.driverFirstName} بقيمة ${formatAmount(offer.price)} جنيه',
+                  child: TextButton.icon(
+                    onPressed: onSelect,
+                    icon: const Icon(Icons.arrow_forward_rounded, size: 18),
+                    label: const Text('اختيار'),
+                  ),
                 ),
-              ),
             ],
           ),
         ],

@@ -13,6 +13,9 @@ import 'package:user_app/features/orders/order_status_page.dart';
 import 'package:user_app/features/orders/order_history_view.dart';
 import 'package:user_app/features/orders/create_order_page.dart';
 import 'package:user_app/features/orders/order_models.dart';
+import 'package:user_app/features/profile/profile_model.dart';
+import 'package:user_app/features/profile/profile_provider.dart';
+import 'package:user_app/features/profile/profile_view.dart';
 
 class _Offers extends FakeOrderService {
   @override
@@ -43,6 +46,8 @@ void main() {
     'history',
     'login',
     'book',
+    'profile',
+    'completed',
   ]) {
     testWidgets('RTL phone preview $page', (tester) async {
       tester.view.devicePixelRatio = 1;
@@ -54,7 +59,16 @@ void main() {
       });
       await tester.pumpWidget(
         testApp(
-          page == 'offers' || page == 'confirm'
+          page == 'profile'
+              ? const Scaffold(
+                  appBar: AppTopBar(title: 'حسابي'),
+                  body: ProfileView(),
+                )
+              : page == 'completed'
+              ? OrderStatusPage(
+                  initialOrder: testOrder(status: OrderStatus.completed),
+                )
+              : page == 'offers' || page == 'confirm'
               ? OrderStatusPage(initialOrder: testOrder())
               : page == 'book'
               ? const CreateOrderPage(service: ServiceType.ride)
@@ -96,6 +110,12 @@ void main() {
                   ),
                 ),
           overrides: [
+            profileProvider.overrideWith(
+              (_) async => const CustomerProfile(
+                email: 'client@example.com',
+                fullName: 'عميل بيكو',
+              ),
+            ),
             orderServiceProvider.overrideWithValue(
               _Offers()
                 ..history = [

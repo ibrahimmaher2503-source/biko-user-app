@@ -24,7 +24,14 @@ class RoutePreviewMap extends StatelessWidget {
           myLocationButtonEnabled: false,
           zoomControlsEnabled: false,
           markers: {
-            Marker(markerId: const MarkerId('pickup'), position: pickup),
+            Marker(
+              markerId: const MarkerId('pickup'),
+              position: pickup,
+              icon: BitmapDescriptor.defaultMarkerWithHue(
+                BitmapDescriptor.hueGreen,
+              ),
+              infoWindow: const InfoWindow(title: 'الاستلام'),
+            ),
             Marker(
               markerId: const MarkerId('destination'),
               position: destination,

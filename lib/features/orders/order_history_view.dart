@@ -112,34 +112,37 @@ class _OrderHistoryViewState extends ConsumerState<OrderHistoryView> {
                     if (position == 0) {
                       return Column(
                         children: [
-                          Wrap(
-                            spacing: 8,
-                            runSpacing: 4,
-                            children: [
-                              for (final entry in <ServiceType?, String>{
-                                null: 'الكل',
-                                ServiceType.ride: 'رحلات',
-                                ServiceType.delivery: 'توصيل',
-                              }.entries)
-                                ChoiceChip(
-                                  label: Text(entry.value),
-                                  showCheckmark: false,
-                                  selected: _filter == entry.key,
-                                  selectedColor: Theme.of(
-                                    context,
-                                  ).colorScheme.primary,
-                                  labelStyle: TextStyle(
-                                    color: _filter == entry.key
-                                        ? Colors.white
-                                        : Theme.of(
-                                            context,
-                                          ).colorScheme.onSurface,
-                                    fontWeight: FontWeight.w700,
+                          Material(
+                            type: MaterialType.transparency,
+                            child: Wrap(
+                              spacing: 8,
+                              runSpacing: 4,
+                              children: [
+                                for (final entry in <ServiceType?, String>{
+                                  null: 'الكل',
+                                  ServiceType.ride: 'رحلات',
+                                  ServiceType.delivery: 'توصيل',
+                                }.entries)
+                                  ChoiceChip(
+                                    label: Text(entry.value),
+                                    showCheckmark: false,
+                                    selected: _filter == entry.key,
+                                    selectedColor: Theme.of(
+                                      context,
+                                    ).colorScheme.primary,
+                                    labelStyle: TextStyle(
+                                      color: _filter == entry.key
+                                          ? Colors.white
+                                          : Theme.of(
+                                              context,
+                                            ).colorScheme.onSurface,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                    onSelected: (_) =>
+                                        setState(() => _filter = entry.key),
                                   ),
-                                  onSelected: (_) =>
-                                      setState(() => _filter = entry.key),
-                                ),
-                            ],
+                              ],
+                            ),
                           ),
                           if (orders.isEmpty)
                             Padding(

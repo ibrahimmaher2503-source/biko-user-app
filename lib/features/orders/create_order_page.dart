@@ -131,7 +131,9 @@ class _CreateOrderPageState extends ConsumerState<CreateOrderPage> {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
-                                    delivery ? 'توصيل طرد' : 'رحلة لشخص واحد',
+                                    delivery
+                                        ? 'أرسل طردك بسهولة'
+                                        : 'إلى أين تريد الذهاب؟',
                                     style: Theme.of(
                                       context,
                                     ).textTheme.titleMedium,

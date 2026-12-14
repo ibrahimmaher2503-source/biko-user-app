@@ -312,7 +312,7 @@ class _AuthChoice extends StatelessWidget {
                                 ),
                           ),
                           Text(
-                            'مشوارك أو طردك، بسعرك',
+                            'كيف تريد المتابعة؟',
                             textAlign: TextAlign.center,
                             style: Theme.of(context).textTheme.titleLarge
                                 ?.copyWith(fontWeight: FontWeight.w900),

@@ -67,17 +67,17 @@ class _OrderStatusPageState extends ConsumerState<OrderStatusPage> {
           children: [
             Text('تأكيد العرض', style: Theme.of(sheet).textTheme.titleLarge),
             const SizedBox(height: 16),
-            DriverSummaryCard(driver: offer.toSummary()),
+            DriverOfferCard(offer: offer),
             const SizedBox(height: 16),
             RouteSummary(
               pickupAddress: order.pickup.displayAddress,
               destinationAddress: order.destination.displayAddress,
             ),
             const SizedBox(height: 16),
-            PriceDisplay(offer.price, label: 'قيمة العرض نقدًا'),
+            const Text('الدفع نقدًا عند الوصول'),
             const SizedBox(height: 16),
             PrimaryButton(
-              label: 'قبول العرض',
+              label: 'قبول العرض • ${formatAmount(offer.price)} ج.م',
               onPressed: () => Navigator.pop(sheet, true),
             ),
             TextButton(
@@ -91,7 +91,7 @@ class _OrderStatusPageState extends ConsumerState<OrderStatusPage> {
     if (!mounted || confirmed != true || controller._actionsBlocked) return;
     final current = controller._order;
     if (current.id != order.id || current.status != OrderStatus.bidding) return;
-    final expired = !current.biddingExpiresAt!.isAfter(DateTime.now());
+    final expired = current.biddingElapsed();
     if (expired ||
         !controller._offers.any(
           (item) =>
@@ -190,6 +190,14 @@ class _OrderStatusPageState extends ConsumerState<OrderStatusPage> {
             ],
             if (bidding) ...[
               const SizedBox(height: BikoSpace.md),
+              if (controller._offers.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Text(
+                    'نبحث عن عروض السائقين',
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                ),
               BiddingCountdown(
                 expiresAt: controller._order.biddingExpiresAt!,
                 onElapsed: () => controller._refresh(expireElapsed: true),
