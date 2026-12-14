@@ -19,6 +19,18 @@ class OrderStatusController extends ChangeNotifier {
   late final MutationReconciler _reconciler;
   List<DriverOffer> _offers = const [];
   DriverSummary? _driver;
+  String? _reviewName;
+  void _rememberForReview(CustomerOrder next) {
+    _reviewName =
+        _driver != null &&
+            next.status == OrderStatus.completed &&
+            next.driverId != null &&
+            next.driverId == _order.driverId &&
+            next.id == _order.id
+        ? _driver!.driverFirstName
+        : null;
+  }
+
   String? _deliveryCode;
   ReadFailure? _readFailure;
   String? _actionMessage;
@@ -28,6 +40,7 @@ class OrderStatusController extends ChangeNotifier {
   bool get _actionsBlocked => _reconciler.blocksActions || _refreshing;
 
   void replaceOrder(CustomerOrder order) {
+    _rememberForReview(order);
     _order = order;
     _offers = const [];
     _driver = null;
@@ -50,7 +63,7 @@ class OrderStatusController extends ChangeNotifier {
     // Repeated server snapshots must not create a local-clock retry loop.
     if (_order.status == OrderStatus.bidding) {
       await _loadOffers(generation);
-    } else if (_order.driverId != null) {
+    } else if (_order.driverId != null && !isTerminalOrder(_order.status)) {
       await _loadDriver(generation);
     }
   }
@@ -135,6 +148,7 @@ class OrderStatusController extends ChangeNotifier {
       if (!mounted || generation != _supportingDataGeneration) return;
       // The authoritative state must survive failures in optional detail reads.
       _change(() {
+        _rememberForReview(latest);
         if (isTerminalOrder(latest.status) ||
             latest.status == OrderStatus.bidding ||
             latest.driverId != _order.driverId) {

@@ -40,6 +40,7 @@ void main() {
     'home',
     'intro',
     'order',
+    'receipt',
     'both',
     'offers',
     'confirm',
@@ -74,6 +75,8 @@ void main() {
           ['chat', 'rating', 'saved', 'expired'].contains(page)
               ? TripRoomPage(
                   orderId: 'sample',
+                  driverName: 'أحمد',
+                  destination: 'مول سيتي ستارز، مدينة نصر',
                   request: (_) async => {
                     'can_rate': true,
                     'stars': page == 'saved' ? 5 : null,
@@ -129,7 +132,7 @@ void main() {
                 )
               : ['intro', 'login', 'signup', 'signin'].contains(page)
               ? const UserAuthEntry()
-              : page == 'order'
+              : page == 'order' || page == 'receipt'
               ? OrderDetailsPage(orderId: testOrder().id)
               : Scaffold(
                   backgroundColor: Colors.white,
@@ -176,7 +179,11 @@ void main() {
                   ),
                 ],
             ),
-            orderDetailsProvider.overrideWith((ref, id) async => testOrder()),
+            orderDetailsProvider.overrideWith(
+              (ref, id) async => page == 'receipt'
+                  ? testOrder(status: OrderStatus.completed)
+                  : testOrder(),
+            ),
             serviceLoaderProvider.overrideWithValue(
               () async => page == 'both'
                   ? ServiceType.values.toSet()

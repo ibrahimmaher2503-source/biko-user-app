@@ -123,6 +123,7 @@ class _OrderDetails extends StatelessWidget {
             TripContact(
               orderId: order.id,
               review: order.status == OrderStatus.completed,
+              destination: order.destination.displayAddress,
             ),
           const SizedBox(height: BikoSpace.sm),
           _DetailsCard(
@@ -165,6 +166,22 @@ class _OrderDetails extends StatelessWidget {
                   '${formatAmount(order.delivery!.declaredValue)} ج.م',
                 ),
               ],
+            ),
+          ],
+          if (!terminal) ...[
+            const SizedBox(height: BikoSpace.lg),
+            FilledButton.icon(
+              onPressed: () => context.go('/home'),
+              icon: Icon(
+                order.status == OrderStatus.bidding
+                    ? Icons.local_offer_outlined
+                    : Icons.route_rounded,
+              ),
+              label: Text(
+                order.status == OrderStatus.bidding
+                    ? 'متابعة العروض'
+                    : 'متابعة الطلب',
+              ),
             ),
           ],
           if (terminal) ...[

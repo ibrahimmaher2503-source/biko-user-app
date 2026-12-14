@@ -40,13 +40,7 @@ String? requiredText(String? value, String message) =>
     (value ?? '').trim().isEmpty ? message : null;
 
 // Accept decimal digits from Arabic and Persian mobile keyboards.
-String normalizeOrderNumber(String? value) => (value ?? '')
-    .trim()
-    .replaceAll('٫', '.')
-    .replaceAllMapped(RegExp('[٠-٩۰-۹]'), (match) {
-      final unit = match[0]!.codeUnitAt(0);
-      return (unit - (unit >= 0x06f0 ? 0x06f0 : 0x0660)).toString();
-    });
+String normalizeOrderNumber(String? value) => normalizeBikoNumber(value);
 
 String? positivePrice(String? value) {
   final amount = double.tryParse(normalizeOrderNumber(value));

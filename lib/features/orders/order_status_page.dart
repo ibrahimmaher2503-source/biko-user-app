@@ -190,6 +190,11 @@ class _OrderStatusPageState extends ConsumerState<OrderStatusPage> {
                               TripContact(
                                 orderId: controller._order.id,
                                 review: true,
+                                driverName: controller._reviewName,
+                                destination: controller
+                                    ._order
+                                    .destination
+                                    .displayAddress,
                               ),
                             ],
                           ),
